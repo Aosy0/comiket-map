@@ -1,0 +1,744 @@
+{
+  "source": "C109Map_all_B4.pdf",
+  "method": "geometry reconstruction + own clean design",
+  "pdf_open_s": 0.0021,
+  "total_s": 3.6135,
+  "total_cells": 5276,
+  "total_islands": 109,
+  "pages": [
+    {
+      "name": "east123",
+      "title": "東1・東2・東3",
+      "cells": 2096,
+      "islands": 36,
+      "blocks": 144,
+      "halls": [
+        "東1",
+        "東2",
+        "東3"
+      ],
+      "regions": [
+        {
+          "hall": "東3",
+          "island": "ユ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "東3",
+          "island": "ヤ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "モ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "メ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "ム",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "ミ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "マ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "ホ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "ヘ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "フ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東3",
+          "island": "ヒ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ハ",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東2",
+          "island": "ノ",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東2",
+          "island": "ネ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ヌ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ニ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ナ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ト",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "テ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ツ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "チ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "タ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "ソ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東2",
+          "island": "セ",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東1",
+          "island": "ス",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東1",
+          "island": "シ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "サ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "コ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "ケ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "ク",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "キ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "カ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "オ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "エ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "ウ",
+          "rows": 30,
+          "cells": 60
+        },
+        {
+          "hall": "東1",
+          "island": "イ",
+          "rows": 26,
+          "cells": 52
+        }
+      ],
+      "bytes": 512610,
+      "svg": "east123.svg",
+      "drawings_s": 0.4593,
+      "geometry_s": 0.839,
+      "render_s": 0.0106,
+      "write_s": 0.0011,
+      "total_s": 1.3125
+    },
+    {
+      "name": "east7",
+      "title": "東7",
+      "cells": 966,
+      "islands": 22,
+      "blocks": 41,
+      "halls": [
+        "東7"
+      ],
+      "regions": [
+        {
+          "hall": "東7",
+          "island": "M",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "L",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "K",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "J",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "I",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "H",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "G",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "F",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "E",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "D",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "C",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "B",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "W",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "V",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "U",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "T",
+          "rows": 24,
+          "cells": 48
+        },
+        {
+          "hall": "東7",
+          "island": "S",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "東7",
+          "island": "R",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "東7",
+          "island": "Q",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "東7",
+          "island": "P",
+          "rows": 12,
+          "cells": 24
+        },
+        {
+          "hall": "東7",
+          "island": "O",
+          "rows": 12,
+          "cells": 24
+        },
+        {
+          "hall": "東7",
+          "island": "N",
+          "rows": 6,
+          "cells": 12
+        }
+      ],
+      "bytes": 233474,
+      "svg": "east7.svg",
+      "drawings_s": 0.4865,
+      "geometry_s": 0.2021,
+      "render_s": 0.0048,
+      "write_s": 0.0005,
+      "total_s": 0.6953
+    },
+    {
+      "name": "west12",
+      "title": "西1・西2",
+      "cells": 1368,
+      "islands": 32,
+      "blocks": 94,
+      "halls": [
+        "西1",
+        "西2"
+      ],
+      "regions": [
+        {
+          "hall": "西1",
+          "island": "ふ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "ひ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "は",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "の",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "ね",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "め",
+          "rows": 13,
+          "cells": 26
+        },
+        {
+          "hall": "西1",
+          "island": "に",
+          "rows": 13,
+          "cells": 26
+        },
+        {
+          "hall": "西1",
+          "island": "な",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西1",
+          "island": "と",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西1",
+          "island": "て",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西1",
+          "island": "つ",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西1",
+          "island": "む",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "み",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "ま",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "ほ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "へ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "ち",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西2",
+          "island": "た",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西2",
+          "island": "そ",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西2",
+          "island": "せ",
+          "rows": 14,
+          "cells": 28
+        },
+        {
+          "hall": "西2",
+          "island": "す",
+          "rows": 13,
+          "cells": 26
+        },
+        {
+          "hall": "西2",
+          "island": "し",
+          "rows": 13,
+          "cells": 26
+        },
+        {
+          "hall": "西2",
+          "island": "さ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "こ",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "け",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "く",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "き",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "か",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "お",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "え",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "う",
+          "rows": 26,
+          "cells": 52
+        },
+        {
+          "hall": "西2",
+          "island": "い",
+          "rows": 26,
+          "cells": 52
+        }
+      ],
+      "bytes": 338391,
+      "svg": "west12.svg",
+      "drawings_s": 0.5569,
+      "geometry_s": 0.5548,
+      "render_s": 0.0082,
+      "write_s": 0.0008,
+      "total_s": 1.1224
+    },
+    {
+      "name": "south12",
+      "title": "南1・南2",
+      "cells": 846,
+      "islands": 19,
+      "blocks": 57,
+      "halls": [
+        "南1",
+        "南2"
+      ],
+      "regions": [
+        {
+          "hall": "南1",
+          "island": "t",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南1",
+          "island": "s",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南1",
+          "island": "r",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南1",
+          "island": "q",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南1",
+          "island": "p",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南1",
+          "island": "o",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南1",
+          "island": "n",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南1",
+          "island": "m",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南1",
+          "island": "l",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南1",
+          "island": "k",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南2",
+          "island": "j",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南2",
+          "island": "i",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南2",
+          "island": "h",
+          "rows": 22,
+          "cells": 44
+        },
+        {
+          "hall": "南2",
+          "island": "g",
+          "rows": 21,
+          "cells": 42
+        },
+        {
+          "hall": "南2",
+          "island": "f",
+          "rows": 21,
+          "cells": 42
+        },
+        {
+          "hall": "南2",
+          "island": "e",
+          "rows": 21,
+          "cells": 42
+        },
+        {
+          "hall": "南2",
+          "island": "d",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南2",
+          "island": "c",
+          "rows": 23,
+          "cells": 46
+        },
+        {
+          "hall": "南2",
+          "island": "b",
+          "rows": 23,
+          "cells": 46
+        }
+      ],
+      "bytes": 207423,
+      "svg": "south12.svg",
+      "drawings_s": 0.3231,
+      "geometry_s": 0.1514,
+      "render_s": 0.0042,
+      "write_s": 0.0005,
+      "total_s": 0.4809
+    }
+  ]
+}
