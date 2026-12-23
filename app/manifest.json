@@ -1,11 +1,14 @@
 {
 	"name": "サークルマップ",
 	"short_name": "CircleMap",
-	"description": "サークルマップ - オフライン対応",
+	"description": "コミックマーケットのサークル巡回リストとマップをオフラインで確認できるアプリ",
+	"lang": "ja",
+	"id": "/",
 	"start_url": "/",
+	"scope": "/",
 	"display": "standalone",
-	"background_color": "#f5f5f5",
-	"theme_color": "#e91e63",
+	"background_color": "#f4f2ed",
+	"theme_color": "#f4f2ed",
 	"orientation": "portrait-primary",
 	"icons": [
 		{

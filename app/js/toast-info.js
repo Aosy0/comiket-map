@@ -1,7 +1,7 @@
 const toastInfo = [
-	{ status: 'success', icon: 'icon-check', color: 'var(--priority-low)' },
-	{ status: 'processing', icon: 'icon-renew', color: 'var(--priority-medium)' },
-	{ status: 'error', icon: 'icon-alert', color: 'var(--priority-high)' },
+	{ status: '完了', icon: 'icon-check', color: 'var(--priority-low)' },
+	{ status: '処理中', icon: 'icon-renew', color: 'var(--priority-medium)' },
+	{ status: 'エラー', icon: 'icon-alert', color: 'var(--priority-high)' },
 ];
 
 const getToastStatus = (index) => {

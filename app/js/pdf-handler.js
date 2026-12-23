@@ -1,6 +1,6 @@
 /**
  * PDF Handler - PDFを画像に変換するモジュール
- * PDF.js (CDN) を使用
+ * PDF.js（同梱版）を使用
  */
 
 const PDFHandler = {
@@ -15,9 +15,8 @@ const PDFHandler = {
 		// PDF.js のグローバル変数をチェック
 		if (typeof pdfjsLib !== 'undefined') {
 			this.pdfjsLib = pdfjsLib;
-			// PDF.js 3.x 用のワーカー設定
-			pdfjsLib.GlobalWorkerOptions.workerSrc =
-				'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+			// ネットワークが無くても動くよう、同梱したワーカーを参照する
+			pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.js', window.location.href).href;
 			console.log('[PDFHandler] Initialized with PDF.js 3.x');
 			return true;
 		}

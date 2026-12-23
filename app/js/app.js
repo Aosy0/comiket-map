@@ -2,6 +2,22 @@
  * サークルマップ - メインアプリケーション
  */
 
+/** ネイティブの dialog を開く（古いブラウザは open 属性で代替） */
+function openDialog(modalOrId) {
+	const dialog = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
+	if (!dialog || dialog.open) return;
+	if (typeof dialog.showModal === 'function') dialog.showModal();
+	else dialog.setAttribute('open', '');
+}
+
+/** ネイティブの dialog を閉じる */
+function closeDialog(modalOrId) {
+	const dialog = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
+	if (!dialog || !dialog.open) return;
+	if (typeof dialog.close === 'function') dialog.close();
+	else dialog.removeAttribute('open');
+}
+
 const App = {
 	currentDay: 'all',
 	searchTerm: '',
@@ -45,6 +61,7 @@ const App = {
 		this.renderEventManagement();
 		this.updateOnlineStatus();
 		this.registerServiceWorker();
+		this.initInstallPrompt();
 		this.checkCacheStatus();
 
 		// マップ初期化
@@ -123,6 +140,51 @@ const App = {
 					console.error('Service Worker registration failed:', err);
 				});
 		}
+	},
+
+	// ホーム画面への追加（インストール）プロンプト
+	_installPrompt: null,
+
+	initInstallPrompt() {
+		const section = document.getElementById('installSection');
+		const btn = document.getElementById('installPwaBtn');
+		const hint = document.getElementById('installHint');
+		const standalone =
+			window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+		if (standalone) {
+			section?.classList.add('hidden');
+			return;
+		}
+
+		window.addEventListener('beforeinstallprompt', (e) => {
+			e.preventDefault();
+			this._installPrompt = e;
+			if (hint) hint.textContent = 'ボタンからホーム画面に追加できます';
+		});
+
+		window.addEventListener('appinstalled', () => {
+			this._installPrompt = null;
+			this.showToast('ホーム画面に追加しました', 0);
+		});
+
+		btn?.addEventListener('click', async () => {
+			if (!this._installPrompt) {
+				const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+				this.showToast(
+					isIOS
+						? '共有ボタンから「ホーム画面に追加」を選んでください'
+						: 'ブラウザのメニューから「ホーム画面に追加」を選んでください',
+					1,
+				);
+				return;
+			}
+			this._installPrompt.prompt();
+			try {
+				await this._installPrompt.userChoice;
+			} catch (_) {}
+			this._installPrompt = null;
+		});
 	},
 
 	/**
@@ -241,11 +303,10 @@ const App = {
 		window.addEventListener('online', () => this.updateOnlineStatus());
 		window.addEventListener('offline', () => this.updateOnlineStatus());
 
-		// モーダル外クリックで閉じる
-		const modal = document.getElementById('editModal');
-		if (modal) {
+		// モーダル外クリックで閉じる（closedby="any" 非対応ブラウザ向け）
+		for (const modal of document.querySelectorAll('dialog.modal')) {
 			modal.addEventListener('click', (e) => {
-				if (e.target === modal) this.closeEditModal();
+				if (e.target === modal) closeDialog(modal);
 			});
 		}
 
@@ -276,24 +337,22 @@ const App = {
 		// 同期モーダル - 閉じるボタン
 		const closeSyncQR = document.getElementById('closeSyncQRModal');
 		if (closeSyncQR) {
-			closeSyncQR.addEventListener('click', () => document.getElementById('syncQRModal').classList.add('hidden'));
+			closeSyncQR.addEventListener('click', () => closeDialog('syncQRModal'));
 		}
 
 		const closeSyncURL = document.getElementById('closeSyncURLModal');
 		if (closeSyncURL) {
-			closeSyncURL.addEventListener('click', () => document.getElementById('syncURLModal').classList.add('hidden'));
+			closeSyncURL.addEventListener('click', () => closeDialog('syncURLModal'));
 		}
 
 		const closeSyncCode = document.getElementById('closeSyncCodeModal');
 		if (closeSyncCode) {
-			closeSyncCode.addEventListener('click', () => document.getElementById('syncCodeModal').classList.add('hidden'));
+			closeSyncCode.addEventListener('click', () => closeDialog('syncCodeModal'));
 		}
 
 		const closeImportCode = document.getElementById('closeImportCodeModal');
 		if (closeImportCode) {
-			closeImportCode.addEventListener('click', () =>
-				document.getElementById('importCodeModal').classList.add('hidden'),
-			);
+			closeImportCode.addEventListener('click', () => closeDialog('importCodeModal'));
 		}
 
 		// 同期モーダル - コピーボタン
@@ -312,17 +371,6 @@ const App = {
 		if (executeImportBtn) {
 			executeImportBtn.addEventListener('click', () => this.executeImport());
 		}
-
-		// 同期モーダル - モーダル外クリッ クで閉じる
-		const syncModals = ['syncQRModal', 'syncURLModal', 'syncCodeModal', 'importCodeModal'];
-		syncModals.forEach((modalId) => {
-			const syncModal = document.getElementById(modalId);
-			if (syncModal) {
-				syncModal.addEventListener('click', (e) => {
-					if (e.target === syncModal) syncModal.classList.add('hidden');
-				});
-			}
-		});
 
 		// AIチャットを開く
 		const openAIChatBtn = document.getElementById('open-aichat');
@@ -479,6 +527,8 @@ const App = {
 		// ボタンのアクティブ状態
 		document.querySelectorAll('.tab-btn').forEach((btn) => {
 			btn.classList.toggle('active', btn.dataset.tab === tabId);
+			if (btn.dataset.tab === tabId) btn.setAttribute('aria-current', 'page');
+			else btn.removeAttribute('aria-current');
 		});
 
 		// コンテンツの表示
@@ -665,7 +715,8 @@ const App = {
 		});
 
 		if (circles.length === 0) {
-			container.innerHTML = '<p class="empty-message">サークルが登録されていません</p>';
+			const message = Storage.getCircles().length > 0 ? '条件に一致するサークルはありません' : '登録されたサークルはありません';
+			container.innerHTML = `<p class="empty-message">${message}</p>`;
 			return;
 		}
 
@@ -699,7 +750,7 @@ const App = {
 	 * サークルカードHTML生成
 	 */
 	createCircleCard(circle) {
-		const dayLabel = circle.day === '1' ? '1日目' : '2日目';
+		const dayLabel = `${circle.day}日目`;
 		const priorityClass = `priority-${circle.priority}`;
 		const spacePriorityClass = `space-priority-${circle.priority}`;
 		const checkedClass = circle.checked ? 'checked' : '';
@@ -718,7 +769,7 @@ const App = {
 										<svg class="icon" style="width: 16px; height: 16px;"><use href="#icon-move" /></svg>
 									</button>
 									<span class="circle-space ${spacePriorityClass}">${this.escapeHtml(circle.space)}</span>
-									<button class="${checkBtnClass}" data-id="${circle.id}">${checkIcon} ${checkBtnText}</button>
+					<button type="button" class="${checkBtnClass}" data-id="${circle.id}" aria-pressed="${Boolean(circle.checked)}" aria-label="${this.escapeHtml(circle.name)}を${circle.checked ? '未チェックに戻す' : 'チェック済みにする'}">${checkIcon} ${checkBtnText}</button>
                 </div>
                 <div class="circle-name">${this.escapeHtml(circle.name)}</div>
                 <div class="circle-info">
@@ -751,7 +802,7 @@ const App = {
                     <button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え">≡</button>
                     <span class="circle-space ${spacePriorityClass}">${this.escapeHtml(circle.space)}</span>
                     <span class="circle-name">${this.escapeHtml(circle.name)}</span>
-                    <button class="${checkBtnClass}" data-id="${circle.id}">${checkIcon} ${checkBtnText}</button>
+					<button type="button" class="${checkBtnClass}" data-id="${circle.id}" aria-pressed="${Boolean(circle.checked)}" aria-label="${this.escapeHtml(circle.name)}を${circle.checked ? '未チェックに戻す' : 'チェック済みにする'}">${checkIcon} ${checkBtnText}</button>
                 </div>
             </div>
         `;
@@ -959,14 +1010,14 @@ const App = {
 		document.getElementById('editCircleMemo').value = circle.memo || '';
 		document.getElementById('editCirclePriority').value = circle.priority;
 
-		document.getElementById('editModal').classList.remove('hidden');
+		openDialog('editModal');
 	},
 
 	/**
 	 * 編集モーダルを閉じる
 	 */
 	closeEditModal() {
-		document.getElementById('editModal').classList.add('hidden');
+		closeDialog('editModal');
 	},
 
 	/**
@@ -1081,15 +1132,15 @@ const App = {
 			try {
 				const cacheNames = await caches.keys();
 				if (cacheNames.length > 0) {
-					status.textContent = 'キャッシュ状態: ✅ オフライン対応済み';
+					status.textContent = 'キャッシュ状態: オフライン対応済み';
 				} else {
-					status.textContent = 'キャッシュ状態: ⏳ 準備中...';
+					status.textContent = 'キャッシュ状態: 準備中...';
 				}
 			} catch (e) {
-				status.textContent = 'キャッシュ状態: ❌ エラー';
+				status.textContent = 'キャッシュ状態: 確認エラー';
 			}
 		} else {
-			status.textContent = 'キャッシュ状態: ⚠️ 非対応ブラウザ';
+			status.textContent = 'キャッシュ状態: 非対応ブラウザ';
 		}
 	},
 
@@ -1131,16 +1182,10 @@ const App = {
 	/**
 	 * トースト表示
 	 */
-	showToast(message, index) {
+	showToast(message, index = 0) {
 		const toast = document.getElementById('toast');
 		if (!toast) return;
-
-		if (document.getElementById('toast-header')) {
-			document.getElementById('toast-header').remove();
-		}
-		if (document.getElementById('toast-body')) {
-			document.getElementById('toast-body').remove();
-		}
+		clearTimeout(this.toastTimer);
 
 		const status = getToastStatus(index);
 		const icon = getToastIcon(index);
@@ -1150,16 +1195,16 @@ const App = {
 				<svg class="icon icon-sm" style="color: ${color}">
 					<use href="#${icon}" />
 				</svg>
-				<strong class="me-auto" style="color: ${color}">${status}</strong>
-				<button type="button" class="btn-close" aria-label="Close"></button>
+				<strong class="toast-status" style="color: ${color}">${status}</strong>
+				<button type="button" class="btn-close" aria-label="通知を閉じる"></button>
 			</div>
 			<div id="toast-body" class="toast-body">
-				${message}
+				${this.escapeHtml(message)}
 			</div>`;
-		toast.insertAdjacentHTML('afterbegin', toastHtml);
+		toast.innerHTML = toastHtml;
 
 		// Show toast with custom animation
-		toast.classList.remove('hidden');
+		toast.classList.remove('hiding');
 		toast.classList.add('show');
 
 		const closeBtn = toast.querySelector('.btn-close');
@@ -1168,7 +1213,7 @@ const App = {
 		}
 
 		const delay = index === 2 ? 5000 : 3000;
-		setTimeout(() => this.hideToast(toast), delay);
+		this.toastTimer = setTimeout(() => this.hideToast(toast), delay);
 	},
 
 	/**
@@ -1176,9 +1221,10 @@ const App = {
 	 */
 	hideToast(toast) {
 		if (!toast) return;
+		clearTimeout(this.toastTimer);
 		toast.classList.add('hiding');
-		setTimeout(() => {
-			toast.classList.remove('show', 'hiding', 'hidden');
+		this.toastTimer = setTimeout(() => {
+			toast.classList.remove('show', 'hiding');
 		}, 300);
 	},
 
@@ -1188,7 +1234,7 @@ const App = {
 	escapeHtml(text) {
 		const div = document.createElement('div');
 		div.textContent = text;
-		return div.innerHTML;
+		return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 	},
 
 	/**
@@ -1246,7 +1292,7 @@ const App = {
 
 		// URL長さチェック
 		if (url.length > 2000) {
-			this.showToast('⚠️ データ量が多すぎます。「コードで共有」を使用してください', 2);
+			this.showToast('データ量が多すぎます。「コードで共有」を使用してください', 2);
 			return;
 		}
 
@@ -1255,7 +1301,7 @@ const App = {
 		const qrImage = document.getElementById('qrImage');
 		qrImage.src = Sync.generateQRCode(url);
 
-		document.getElementById('syncQRModal').classList.remove('hidden');
+		openDialog('syncQRModal');
 	},
 
 	/**
@@ -1267,14 +1313,14 @@ const App = {
 
 		// URL長さチェック
 		if (url.length > 2000) {
-			this.showToast('⚠️ データ量が多すぎます。「コードで共有」を使用してください', 2);
+			this.showToast('データ量が多すぎます。「コードで共有」を使用してください', 2);
 			return;
 		}
 
 		document.getElementById('syncURLInfo').textContent = `${size.circles}件のサークルデータ (${size.humanReadable})`;
 		document.getElementById('shareURLText').value = url;
 
-		document.getElementById('syncURLModal').classList.remove('hidden');
+		openDialog('syncURLModal');
 	},
 
 	/**
@@ -1287,7 +1333,7 @@ const App = {
 		document.getElementById('syncCodeInfo').textContent = `${size.circles}件のサークルデータ (${size.humanReadable})`;
 		document.getElementById('shareCodeText').value = code;
 
-		document.getElementById('syncCodeModal').classList.remove('hidden');
+		openDialog('syncCodeModal');
 	},
 
 	/**
@@ -1295,7 +1341,7 @@ const App = {
 	 */
 	showImportCode() {
 		document.getElementById('importCodeText').value = '';
-		document.getElementById('importCodeModal').classList.remove('hidden');
+		openDialog('importCodeModal');
 	},
 
 	/**
@@ -1323,9 +1369,9 @@ const App = {
 		const result = Sync.importData(input);
 
 		if (result.success) {
-			this.showToast(`${result.imported}件のサークルを${result.mode}しました`);
+			this.showToast(`${result.imported}件のサークルを${result.mode}しました`, 0);
 			this.renderCircleList();
-			document.getElementById('importCodeModal').classList.add('hidden');
+			closeDialog('importCodeModal');
 		} else {
 			this.showToast(`エラー: ${result.error}`, 2);
 		}
@@ -1337,7 +1383,8 @@ const App = {
 	async copyShareURL() {
 		const url = document.getElementById('shareURLText').value;
 		const success = await Sync.copyToClipboard(url);
-		this.showToast(success ? ('URLをコピーしました', 0) : ('コピーに失敗しました', 2));
+		if (success) this.showToast('URLをコピーしました', 0);
+		else this.showToast('コピーに失敗しました', 2);
 	},
 
 	/**
@@ -1346,7 +1393,8 @@ const App = {
 	async copyShareCode() {
 		const code = document.getElementById('shareCodeText').value;
 		const success = await Sync.copyToClipboard(code);
-		this.showToast(success ? ('コードをコピーしました', 0) : ('コピーに失敗しました', 2));
+		if (success) this.showToast('コードをコピーしました', 0);
+		else this.showToast('コピーに失敗しました', 2);
 	},
 
 	/**
@@ -1405,12 +1453,12 @@ const App = {
 			}
 
 			if (hasCustomMap) {
-				status.textContent = `✅ カスタム${pageInfo}`;
+				status.textContent = `カスタム${pageInfo}`;
 				status.classList.add('custom');
 				deleteBtn.classList.remove('hidden');
 				deleteBtn.onclick = () => this.deleteMapFromSettings(area.key, area.name);
 			} else {
-				status.textContent = '📍 デフォルト';
+				status.textContent = 'デフォルト';
 				status.classList.add('default');
 				deleteBtn.classList.add('hidden');
 			}

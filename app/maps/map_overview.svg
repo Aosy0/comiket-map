@@ -13,8 +13,8 @@
 </style>
 </defs>
 <rect class="bg" x="0" y="0" width="2400" height="1600" />
-<text class="title" x="30" y="70">C108 1日目 サークルマップ (東京ビッグサイト)</text>
-<text class="subtitle" x="30" y="110">開催日: 2026-08-15 (1日目)</text>
+<text class="title" x="30" y="70">C109 サークルマップ (東京ビッグサイト)</text>
+<text class="subtitle" x="30" y="110">開催日: 2026-12-29〜31</text>
 <rect class="hall" fill="#e8f5e9" x="1350" y="250" width="950" height="480" rx="8" />
 <text class="hall-label" x="1825.0" y="290">東1-3</text>
 <rect class="island" x="1370.0" y="310.0" width="19.4" height="400.0" rx="2" />

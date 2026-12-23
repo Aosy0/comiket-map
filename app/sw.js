@@ -2,7 +2,7 @@
  * Service Worker - オフラインキャッシュ
  */
 
-const CACHE_NAME = 'circlemap-v72';
+const CACHE_NAME = 'circlemap-v73';
 const ASSETS_TO_CACHE = [
 	'/',
 	'/index.html',
@@ -14,8 +14,12 @@ const ASSETS_TO_CACHE = [
 	'/js/jsQR.js',
 	'/js/friends.js',
 	'/js/pdf-handler.js',
+	'/js/toast-info.js',
+	'/vendor/pdf.min.js',
+	'/vendor/pdf.worker.min.js',
 	'/system_instruction.txt',
 	'/manifest.json',
+	'/icons/icon-180.png',
 	'/icons/icon-192.png',
 	'/icons/icon-512.png',
 	'/maps/map_overview.svg',

@@ -17,9 +17,9 @@ const Storage = {
 	},
 
 	// デフォルトの開催回一覧
-	DEFAULT_EVENTS: ['107', '108'],
+	DEFAULT_EVENTS: ['107', '108', '109'],
 	// 次回開催回（最新） - これより後の開催回は選択・追加できない
-	LATEST_EVENT: '108',
+	LATEST_EVENT: '109',
 	// 旧データの移行先開催回
 	LEGACY_EVENT_ID: '107',
 	// 旧IndexedDB名
@@ -35,9 +35,9 @@ const Storage = {
 			if (data) {
 				const events = JSON.parse(data);
 				if (Array.isArray(events) && events.length > 0) {
-					return events
-						.filter((id) => Number(id) <= Number(this.LATEST_EVENT))
-						.sort((a, b) => Number(b) - Number(a));
+					const normalized = events.filter((id) => Number(id) <= Number(this.LATEST_EVENT));
+					if (!normalized.includes(this.LATEST_EVENT)) normalized.push(this.LATEST_EVENT);
+					return normalized.sort((a, b) => Number(b) - Number(a));
 				}
 			}
 		} catch (e) {

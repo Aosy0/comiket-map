@@ -145,7 +145,7 @@ const MapViewer = {
 		const resetBtn = document.getElementById('resetMapImageBtn');
 
 		if (closeBtn) {
-			closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+			closeBtn.addEventListener('click', () => closeDialog(modal));
 		}
 
 		if (fileInput) {
@@ -204,7 +204,7 @@ const MapViewer = {
 		this.selectedPDFBlob = null;
 		this.pdfPageBlobs = [];
 
-		modal.classList.remove('hidden');
+		openDialog(modal);
 	},
 
 	// 選択されたファイルを一時保持
@@ -392,8 +392,7 @@ const MapViewer = {
 			if (isOfficialPDF && page.areaKey) {
 				const badge = document.createElement('span');
 				badge.className = 'area-preview';
-				badge.textContent = '✓ 自動検出';
-				badge.style.color = '#4caf50';
+				badge.textContent = '自動検出';
 				row.appendChild(badge);
 			}
 
@@ -443,7 +442,7 @@ const MapViewer = {
 			await Storage.MapData.savePageCount(areaKey, numPages);
 
 			this.showToast(`${numPages}ページを保存しました`);
-			document.getElementById('mapModal').classList.add('hidden');
+			closeDialog('mapModal');
 
 			// リセット
 			this.pdfPageBlobs = [];
@@ -501,7 +500,7 @@ const MapViewer = {
 
 			if (savedCount > 0) {
 				this.showToast(`${savedCount}件のマップを保存しました`);
-				document.getElementById('mapModal').classList.add('hidden');
+				closeDialog('mapModal');
 
 				// リセット
 				this.pdfPageBlobs = [];
@@ -583,7 +582,7 @@ const MapViewer = {
 	initPasteHandler() {
 		document.addEventListener('paste', (e) => {
 			const modal = document.getElementById('mapModal');
-			if (!modal || modal.classList.contains('hidden')) return;
+			if (!modal || !modal.open) return;
 
 			const items = e.clipboardData?.items;
 			if (!items) return;
@@ -617,7 +616,7 @@ const MapViewer = {
 			if (Storage.MapData) {
 				await Storage.MapData.saveImage(this.currentMapKey, blobToSave);
 				this.showToast('画像を保存しました');
-				document.getElementById('mapModal').classList.add('hidden');
+				closeDialog('mapModal');
 
 				// リセット
 				this.selectedFile = null;
@@ -645,7 +644,7 @@ const MapViewer = {
 				// ページ分割含むすべての画像を削除
 				await Storage.MapData.deleteAllPages(this.currentMapKey);
 				this.showToast('デフォルトに戻しました');
-				document.getElementById('mapModal').classList.add('hidden');
+				closeDialog('mapModal');
 				this.loadMap(this.currentMapKey);
 			}
 		} catch (e) {
@@ -718,7 +717,7 @@ const MapViewer = {
 			// 初回表示時の案内
 			if (!localStorage.getItem('usage_guide_shown')) {
 				setTimeout(() => {
-					this.showToast('ℹ️ 公式マップを利用するには⚙️ボタンから設定してください', 5000);
+					this.showToast('公式マップを利用するには、マップ画面の「追加」から設定してください');
 					localStorage.setItem('usage_guide_shown', 'true');
 				}, 1000);
 			}
@@ -1045,18 +1044,9 @@ const MapViewer = {
 		this.cycleCircleColor(rect);
 	},
 
-	showToast(msg, duration = 3000) {
-		const toast = document.getElementById('toast');
-		if (toast) {
-			toast.textContent = msg;
-			toast.classList.remove('hidden', 'hiding');
-			toast.classList.add('show');
-			setTimeout(() => {
-				toast.classList.add('hiding');
-				setTimeout(() => {
-					toast.classList.remove('show', 'hiding');
-				}, 300);
-			}, duration);
+	showToast(msg) {
+		if (window.App?.showToast) {
+			App.showToast(msg, /失敗|できません|選択してください|ありません|読み込まれていません/.test(msg) ? 2 : 0);
 		}
 	},
 

@@ -268,7 +268,7 @@ const Friends = {
 		document.getElementById('shareExpiryInfo').textContent =
 			`このQRコードは5分間（${String(expiry.getHours()).padStart(2, '0')}:${String(expiry.getMinutes()).padStart(2, '0')}まで）有効です`;
 
-		document.getElementById('shareModal').classList.remove('hidden');
+		openDialog('shareModal');
 		this._startCountdown(expiryTime);
 
 		// QRコードをスキャンした相手と自動で友達登録するためのWebSocket接続
@@ -277,7 +277,7 @@ const Friends = {
 		}
 
 		setTimeout(() => {
-			document.getElementById('shareModal').classList.add('hidden');
+			closeDialog('shareModal');
 			this._stopCountdown();
 			this._disconnectShareWs();
 			App.showToast('QRコードの有効期限が切れました', 0);
@@ -578,7 +578,7 @@ const Friends = {
 					<span class="circle-space">${App.escapeHtml(c.space)}</span>
 				</div>
 				<div class="circle-info">
-					<span>${c.day === '1' ? '1日目' : '2日目'}</span>
+					<span>${c.day}日目</span>
 					${c.genre ? `<span>${App.escapeHtml(c.genre)}</span>` : ''}
 				</div>
 				${c.memo ? `<div class="circle-memo">${App.escapeHtml(c.memo)}</div>` : ''}
@@ -974,17 +974,12 @@ const Friends = {
 		if (closeModal) {
 			closeModal.addEventListener('click', () => {
 				this._stopCountdown();
-				document.getElementById('shareModal').classList.add('hidden');
+				closeDialog('shareModal');
 			});
 		}
 		const shareModal = document.getElementById('shareModal');
 		if (shareModal) {
-			shareModal.addEventListener('click', (e) => {
-				if (e.target === shareModal) {
-					this._stopCountdown();
-					shareModal.classList.add('hidden');
-				}
-			});
+			shareModal.addEventListener('close', () => this._stopCountdown());
 		}
 
 		// === チャットイベント ===
