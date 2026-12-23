@@ -25,4 +25,13 @@ assert.deepEqual(events(), ['109', '108', '107']);
 assert.deepEqual(events('["107","108"]'), ['109', '108', '107']);
 assert.deepEqual(events('["107","109","108"]'), ['109', '108', '107']);
 assert.deepEqual(events('["107","110"]'), ['109', '107']);
+
+const storage = loadStorage();
+assert.equal(storage.getTheme(), 'auto');
+assert.equal(storage.saveTheme('dark'), true);
+assert.equal(storage.getTheme(), 'dark');
+assert.equal(storage.saveTheme('sepia'), false);
+assert.equal(storage.getTheme(), 'dark');
+storage.clearAll();
+assert.equal(storage.getTheme(), 'dark');
 console.log('storage events ok');

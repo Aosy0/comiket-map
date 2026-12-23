@@ -22,6 +22,7 @@ const App = {
 	currentDay: 'all',
 	searchTerm: '',
 	compactMode: false,
+	themePreference: 'auto',
 
 	// ドラッグ並び替え用
 	isDraggingReorder: false,
@@ -56,6 +57,9 @@ const App = {
 		// 設定を読み込み
 		this.loadSettings();
 
+		// テーマを適用（グローバル設定）
+		this.initTheme();
+
 		this.bindEvents();
 		this.renderCircleList();
 		this.renderEventManagement();
@@ -82,6 +86,49 @@ const App = {
 	loadSettings() {
 		const settings = Storage.getSettings();
 		this.compactMode = settings.compactMode || false;
+	},
+
+	/**
+	 * テーマを初期化（自動・ライト・ダーク）
+	 */
+	initTheme() {
+		this.themePreference = typeof Storage.getTheme === 'function' ? Storage.getTheme() : 'auto';
+
+		const select = document.getElementById('themeSelect');
+		if (select) {
+			select.value = this.themePreference;
+			select.addEventListener('change', (e) => {
+				this.themePreference = e.target.value;
+				if (typeof Storage.saveTheme === 'function') Storage.saveTheme(this.themePreference);
+				this.applyTheme();
+			});
+		}
+
+		this.themeMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+		if (this.themeMediaQuery) {
+			const onChange = () => {
+				if (this.themePreference === 'auto') this.applyTheme();
+			};
+			if (typeof this.themeMediaQuery.addEventListener === 'function') {
+				this.themeMediaQuery.addEventListener('change', onChange);
+			} else if (typeof this.themeMediaQuery.addListener === 'function') {
+				this.themeMediaQuery.addListener(onChange);
+			}
+		}
+
+		this.applyTheme();
+	},
+
+	/**
+	 * テーマをDOMへ適用
+	 */
+	applyTheme() {
+		const dark =
+			this.themePreference === 'dark' ||
+			(this.themePreference !== 'light' && this.themeMediaQuery && this.themeMediaQuery.matches);
+		document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+		const meta = document.getElementById('themeColorMeta');
+		if (meta) meta.setAttribute('content', dark ? '#191919' : '#f6f5f4');
 	},
 
 	/**
@@ -716,9 +763,11 @@ const App = {
 
 		if (circles.length === 0) {
 			const message = Storage.getCircles().length > 0 ? '条件に一致するサークルはありません' : '登録されたサークルはありません';
+			container.classList.add('is-empty');
 			container.innerHTML = `<p class="empty-message">${message}</p>`;
 			return;
 		}
+		container.classList.remove('is-empty');
 
 		// コンパクトモードに応じてカード生成関数を選択
 		const createCard = this.compactMode ? this.createCompactCircleCard.bind(this) : this.createCircleCard.bind(this);
@@ -747,36 +796,79 @@ const App = {
 	},
 
 	/**
+	 * エリア判定（スペース先頭の東西南北）
+	 */
+	getAreaFromSpace(space) {
+		const head = String(space || "").trim().charAt(0);
+		if (head === "東") return "east";
+		if (head === "西") return "west";
+		if (head === "南") return "south";
+		return "other";
+	},
+
+	/**
+	 * 優先度の正規化
+	 */
+	getPriorityValue(priority) {
+		return priority === "high" || priority === "medium" || priority === "low" ? priority : "medium";
+	},
+
+	/**
+	 * 優先度インジケーター（3本バー＋文字）
+	 */
+	renderPriorityIndicator(priority, withSrLabel = false) {
+		const value = this.getPriorityValue(priority);
+		const labels = { high: "高", medium: "中", low: "低" };
+		const srLabel = withSrLabel ? '<span class="sr-only">優先度 </span>' : "";
+		return `<span class="priority-indicator">${srLabel}<span class="priority-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="priority-label">${labels[value]}</span></span>`;
+	},
+
+	/**
+	 * チェックボタン
+	 */
+	renderCheckButton(circle) {
+		const checked = Boolean(circle.checked);
+		const label = `${this.escapeHtml(circle.name)}を${checked ? "未チェックに戻す" : "チェック済みにする"}`;
+		return `<button type="button" class="check-btn" data-id="${this.escapeHtml(circle.id)}" aria-pressed="${checked}" aria-label="${label}"><span class="check-box" aria-hidden="true"></span></button>`;
+	},
+
+	/**
+	 * ドラッグハンドル
+	 */
+	renderDragHandle() {
+		return '<button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え"><span class="drag-dots" aria-hidden="true"></span></button>';
+	},
+
+	/**
 	 * サークルカードHTML生成
 	 */
 	createCircleCard(circle) {
-		const dayLabel = `${circle.day}日目`;
-		const priorityClass = `priority-${circle.priority}`;
-		const spacePriorityClass = `space-priority-${circle.priority}`;
-		const checkedClass = circle.checked ? 'checked' : '';
-		const checkBtnClass = circle.checked
-			? `check-btn ${priorityClass} checked`
-			: `check-btn ${priorityClass}`;
-		const checkIcon = circle.checked
-			? '<svg class="icon icon-sm"><use href="#icon-check"/></svg>'
-			: '<svg class="icon icon-sm"><use href="#icon-pending"/></svg>';
-		const checkBtnText = circle.checked ? '済' : '未';
+		const checked = Boolean(circle.checked);
+		const priority = this.getPriorityValue(circle.priority);
+		const area = this.getAreaFromSpace(circle.space);
+		const genreRow = circle.genre
+			? `<div class="circle-prop"><dt>ジャンル</dt><dd>${this.escapeHtml(circle.genre)}</dd></div>`
+			: "";
+		const memo = circle.memo
+			? `<div class="circle-memo"><span class="circle-memo-label">メモ</span><p class="circle-memo-text">${this.escapeHtml(circle.memo)}</p></div>`
+			: "";
 
 		return `
-            <div class="circle-card ${checkedClass}" data-id="${circle.id}">
-                <div class="circle-header">
-									<button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え">
-										<svg class="icon" style="width: 16px; height: 16px;"><use href="#icon-move" /></svg>
-									</button>
-									<span class="circle-space ${spacePriorityClass}">${this.escapeHtml(circle.space)}</span>
-					<button type="button" class="${checkBtnClass}" data-id="${circle.id}" aria-pressed="${Boolean(circle.checked)}" aria-label="${this.escapeHtml(circle.name)}を${circle.checked ? '未チェックに戻す' : 'チェック済みにする'}">${checkIcon} ${checkBtnText}</button>
+            <div class="circle-card${checked ? " checked" : ""}" data-id="${this.escapeHtml(circle.id)}" data-area="${area}" data-priority="${priority}">
+                <div class="circle-card-top">
+                    <span class="circle-space">${this.escapeHtml(circle.space)}</span>
+                    ${this.renderDragHandle()}
                 </div>
-                <div class="circle-name">${this.escapeHtml(circle.name)}</div>
-                <div class="circle-info">
-                    <span><svg class="icon icon-sm"><use href="#icon-event"/></svg> ${dayLabel}</span>
-                    ${circle.genre ? `<span><svg class="icon icon-sm"><use href="#icon-folder"/></svg> ${this.escapeHtml(circle.genre)}</span>` : ''}
+                <div class="circle-titlerow">
+                    ${this.renderCheckButton(circle)}
+                    <div class="circle-name">${this.escapeHtml(circle.name)}</div>
                 </div>
-                ${circle.memo ? `<div class="circle-memo">${this.escapeHtml(circle.memo)}</div>` : ''}
+                <dl class="circle-props">
+                    <div class="circle-prop"><dt>日程</dt><dd>${this.escapeHtml(circle.day)}日目</dd></div>
+                    ${genreRow}
+                    <div class="circle-prop"><dt>優先度</dt><dd>${this.renderPriorityIndicator(priority)}</dd></div>
+                </dl>
+                ${memo}
             </div>
         `;
 	},
@@ -785,25 +877,18 @@ const App = {
 	 * コンパクトモード用サークルカードHTML生成
 	 */
 	createCompactCircleCard(circle) {
-		const priorityClass = `priority-${circle.priority}`;
-		const spacePriorityClass = `space-priority-${circle.priority}`;
-		const checkedClass = circle.checked ? 'checked' : '';
-		const checkBtnClass = circle.checked
-			? `check-btn ${priorityClass} checked`
-			: `check-btn ${priorityClass}`;
-		const checkIcon = circle.checked
-			? '<svg class="icon icon-sm"><use href="#icon-check"/></svg>'
-			: '<svg class="icon icon-sm"><use href="#icon-pending"/></svg>';
-		const checkBtnText = circle.checked ? '済' : '未';
+		const checked = Boolean(circle.checked);
+		const priority = this.getPriorityValue(circle.priority);
+		const area = this.getAreaFromSpace(circle.space);
 
 		return `
-            <div class="circle-card ${checkedClass}" data-id="${circle.id}">
-                <div class="circle-header">
-                    <button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え">≡</button>
-                    <span class="circle-space ${spacePriorityClass}">${this.escapeHtml(circle.space)}</span>
-                    <span class="circle-name">${this.escapeHtml(circle.name)}</span>
-					<button type="button" class="${checkBtnClass}" data-id="${circle.id}" aria-pressed="${Boolean(circle.checked)}" aria-label="${this.escapeHtml(circle.name)}を${circle.checked ? '未チェックに戻す' : 'チェック済みにする'}">${checkIcon} ${checkBtnText}</button>
-                </div>
+            <div class="circle-card${checked ? " checked" : ""}" data-id="${this.escapeHtml(circle.id)}" data-area="${area}" data-priority="${priority}">
+                ${this.renderCheckButton(circle)}
+                <span class="circle-space">${this.escapeHtml(circle.space)}</span>
+                <span class="circle-name">${this.escapeHtml(circle.name)}</span>
+                <span class="circle-day">${this.escapeHtml(circle.day)}日目</span>
+                ${this.renderPriorityIndicator(priority, true)}
+                ${this.renderDragHandle()}
             </div>
         `;
 	},

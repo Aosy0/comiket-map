@@ -572,16 +572,16 @@ const Friends = {
 		container.innerHTML = circles
 			.map(
 				(c) => `
-			<div class="circle-card">
-				<div class="circle-header">
-					<span class="circle-name">${App.escapeHtml(c.name)}</span>
+			<div class="circle-card" data-area="${App.getAreaFromSpace(c.space)}">
+				<div class="circle-card-top">
 					<span class="circle-space">${App.escapeHtml(c.space)}</span>
 				</div>
-				<div class="circle-info">
-					<span>${c.day}日目</span>
-					${c.genre ? `<span>${App.escapeHtml(c.genre)}</span>` : ''}
-				</div>
-				${c.memo ? `<div class="circle-memo">${App.escapeHtml(c.memo)}</div>` : ''}
+				<div class="circle-name">${App.escapeHtml(c.name)}</div>
+				<dl class="circle-props">
+					<div class="circle-prop"><dt>日程</dt><dd>${c.day}日目</dd></div>
+					${c.genre ? `<div class="circle-prop"><dt>ジャンル</dt><dd>${App.escapeHtml(c.genre)}</dd></div>` : ''}
+				</dl>
+				${c.memo ? `<div class="circle-memo"><span class="circle-memo-label">メモ</span><p class="circle-memo-text">${App.escapeHtml(c.memo)}</p></div>` : ''}
 			</div>`,
 			)
 			.join('');

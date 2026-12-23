@@ -7,6 +7,7 @@ const Storage = {
 		// グローバル設定キー
 		EVENTS: 'app_events',
 		CURRENT_EVENT: 'app_current_event',
+		THEME: 'app_theme',
 		MIGRATED: 'app_migrated_v2',
 		// 旧バージョン（C108固定）のキー - マイグレーション用
 		LEGACY_CIRCLES: 'C108_circles',
@@ -531,6 +532,33 @@ const Storage = {
 			return true;
 		} catch (e) {
 			console.error('Failed to save settings:', e);
+			return false;
+		}
+	},
+
+	/**
+	 * テーマ設定を取得（未設定・不正値は自動）
+	 */
+	getTheme() {
+		try {
+			const theme = localStorage.getItem(this.KEYS.THEME);
+			if (theme === 'auto' || theme === 'light' || theme === 'dark') return theme;
+			return 'auto';
+		} catch (e) {
+			return 'auto';
+		}
+	},
+
+	/**
+	 * テーマ設定を保存（グローバル・イベント別設定には含めない）
+	 */
+	saveTheme(theme) {
+		if (theme !== 'auto' && theme !== 'light' && theme !== 'dark') return false;
+		try {
+			localStorage.setItem(this.KEYS.THEME, theme);
+			return true;
+		} catch (e) {
+			console.error('Failed to save theme:', e);
 			return false;
 		}
 	},
