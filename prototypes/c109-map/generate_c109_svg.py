@@ -33,7 +33,20 @@ P3_RIGHT_UPPER = list("ちたそせすしさこけくき")
 P3_LEFT_LOWER = list("むみまほへ")
 P3_RIGHT_LOWER = list("かおえうい")
 P4_LABELS = list("tsrqponmlkjihgfedcb")
-HALL_TINTS = ["#f1f6fb", "#f8f3ea", "#eef6f0"]
+HALL_STYLES = {
+    "東1": {"fill": "#dcecfa", "stroke": "#c6dbee", "ink": "#1c4a70"},
+    "東2": {"fill": "#dcecfa", "stroke": "#c6dbee", "ink": "#1c4a70"},
+    "東3": {"fill": "#dcecfa", "stroke": "#c6dbee", "ink": "#1c4a70"},
+    "東7": {"fill": "#dcecfa", "stroke": "#c6dbee", "ink": "#1c4a70"},
+    "西1": {"fill": "#ffe8d4", "stroke": "#f0d4b8", "ink": "#6e3c0a"},
+    "西2": {"fill": "#ffe8d4", "stroke": "#f0d4b8", "ink": "#6e3c0a"},
+    "南1": {"fill": "#d9f3e1", "stroke": "#bfdcc9", "ink": "#1d5735"},
+    "南2": {"fill": "#d9f3e1", "stroke": "#bfdcc9", "ink": "#1d5735"},
+}
+DEFAULT_HALL_STYLE = {"fill": "#f0eeec", "stroke": "#e5e3df", "ink": "#37352f"}
+PAGE_LABEL_FS = {"east123": 20.0, "east7": 22.0, "west12": 22.0, "south12": 24.0}
+CELL_GAP = 0.22
+DIGIT_ADVANCE = 0.55615  # advance width of one digit in em (Chromium measurement)
 
 
 def f(v, nd=2):
@@ -483,12 +496,46 @@ def render_svg(page_meta, page_rect, islands):
             ys.extend(p[1] for p in pts)
         return min(xs), min(ys), max(xs), max(ys)
 
+    # One number size per page so small perimeter cells and standard cells match.
+    width_caps, height_caps, std_sizes = [], [], []
+    for isl in islands:
+        if isl.get("perimeter"):
+            for c in isl["cells"]:
+                sw = (c["cw"] if "angle" in c else c["w"]) - CELL_GAP
+                sh = (c["ch"] if "angle" in c else c["h"]) - CELL_GAP
+                width_caps.append(sw / (DIGIT_ADVANCE * len(str(c["num"]))) * 0.96)
+                height_caps.append(sh / 0.78)
+            continue
+        row_i = 0
+        for b in isl["blocks"]:
+            rb = b["R"]
+            cw = (b["x1"] - b["x0"]) / 2
+            rh = (b["y1"] - b["y0"]) / rb
+            std_sizes.append(min(cw * 0.62, rh * 0.78))
+            for r, row in enumerate(b["rows"]):
+                g = row_i + r
+                if row["wall"]:
+                    wx0, wx1 = row["wall"]
+                    slots = ((b["x0"], wx0), (wx1, b["x1"]))
+                else:
+                    mid = b["x0"] + cw
+                    slots = ((b["x0"], mid), (mid, b["x1"]))
+                for side, (sx0, sx1) in enumerate(slots):
+                    num = (isl["R"] + 1 + g) if side == 0 else (isl["R"] - g)
+                    sw = sx1 - sx0 - CELL_GAP
+                    sh = row["y1"] - row["y0"] - CELL_GAP
+                    width_caps.append(sw / (DIGIT_ADVANCE * len(str(num))) * 0.96)
+                    height_caps.append(sh / 0.78)
+            row_i += rb
+    cell_fs = min(width_caps + height_caps + std_sizes)
+    label_fs = PAGE_LABEL_FS[page_meta["name"]]
+
     halls = []
     for isl in std_islands:
         if isl["hall"] not in halls:
             halls.append(isl["hall"])
     boxes = []
-    for hi, hall in enumerate(halls):
+    for hall in halls:
         members = [i for i in std_islands if i["hall"] == hall]
         perims = [i for i in islands if i.get("perimeter") and i["hall"] == hall]
         minx = min(min(b["x0"] for b in i["blocks"]) for i in members)
@@ -496,20 +543,14 @@ def render_svg(page_meta, page_rect, islands):
         miny = min(min(b["y0"] for b in i["blocks"]) for i in members)
         maxy = max(max(b["y1"] for b in i["blocks"]) for i in members)
         if perims:
-            std_miny = miny
             for p in perims:
                 px0, py0, px1, py1 = perimeter_bounds(p)
                 minx, maxx = min(minx, px0), max(maxx, px1)
                 miny, maxy = min(miny, py0), max(maxy, py1)
-            boxes.append({
-                "hall": hall, "x0": minx - 7, "x1": maxx + 7, "y0": miny - 7, "y1": maxy + 7,
-                "title_y": std_miny - 7, "tint": HALL_TINTS[hi % len(HALL_TINTS)],
-            })
-        else:
-            boxes.append({
-                "hall": hall, "x0": minx - 7, "x1": maxx + 7, "y0": miny - 30, "y1": maxy + 7,
-                "title_y": miny - 8, "tint": HALL_TINTS[hi % len(HALL_TINTS)],
-            })
+        boxes.append({
+            "hall": hall, "x0": minx - 7, "x1": maxx + 7, "y0": miny - 7, "y1": maxy + 7,
+            "style": HALL_STYLES.get(hall, DEFAULT_HALL_STYLE),
+        })
     outer = None
     if any(i.get("perimeter") and i["hall"] not in halls for i in islands):
         allx0 = min(min(b["x0"] for b in i["blocks"]) for i in std_islands)
@@ -527,19 +568,20 @@ def render_svg(page_meta, page_rect, islands):
     dx = (W - (right - left)) / 2 - left
     top_box = min(b["y0"] for b in all_boxes)
     bottom_box = max(b["y1"] for b in all_boxes)
-    dy = max(0.0, 84.0 - top_box)
+    # Keep room for hall titles above the cards (baseline y0-8, size 20).
+    dy = max(0.0, 100.0 - top_box)
     assert bottom_box + dy <= H, (bottom_box, dy, H)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {f(W)} {f(H)}" width="{f(W)}" height="{f(H)}" class="c109-map" role="img" aria-label="C109 {escape(page_meta["title"])} 配置図">',
         "<defs><style>",
-        ".c109-cell{fill:#ffffff;stroke:#b7c2cd;stroke-width:.32}",
-        ".c109-num{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:600;fill:#24323f;text-anchor:middle;pointer-events:none}",
-        ".c109-island-label text{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:700;fill:#23405f;text-anchor:middle;pointer-events:none}",
-        ".c109-hall-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:800;fill:#1c3552;letter-spacing:.04em}",
-        ".c109-header-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:800;fill:#1c3552}",
-        ".c109-header-sub{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;fill:#66788a}",
+        ".c109-cell{fill:#ffffff;stroke:#d4d1cb;stroke-width:.32}",
+        ".c109-num{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:600;fill:#1a1a1a;text-anchor:middle;pointer-events:none}",
+        ".c109-island-label text{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;fill:#5d5b54;fill-opacity:.38;text-anchor:middle;pointer-events:none}",
+        ".c109-hall-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;letter-spacing:.04em}",
+        ".c109-header-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;fill:#1a1a1a}",
+        ".c109-header-sub{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;fill:#6b6963}",
         "</style></defs>",
-        f'<rect x="0" y="0" width="{f(W)}" height="{f(H)}" fill="#f7f5f0"/>',
+        f'<rect x="0" y="0" width="{f(W)}" height="{f(H)}" fill="#f6f5f4"/>',
         f'<text class="c109-header-title" x="60" y="48" font-size="26">C109 配置図 / {escape(page_meta["title"])}</text>',
         '<text class="c109-header-sub" x="60" y="68" font-size="11">公式PDFの幾何情報から自動再構築（自前デザイン・配色/フォント/装飾は不使用）</text>',
     ]
@@ -550,69 +592,68 @@ def render_svg(page_meta, page_rect, islands):
     if outer:
         parts.append('<g class="c109-map-frame">')
         parts.append(
-            f'<rect x="{f(outer["x0"])}" y="{f(outer["y0"])}" width="{f(outer["x1"] - outer["x0"])}" height="{f(outer["y1"] - outer["y0"])}" rx="8" fill="#fffdf9" stroke="#c9d3dd" stroke-width=".7"/>'
+            f'<rect x="{f(outer["x0"])}" y="{f(outer["y0"])}" width="{f(outer["x1"] - outer["x0"])}" height="{f(outer["y1"] - outer["y0"])}" rx="8" fill="#ffffff" stroke="#e5e3df" stroke-width=".7"/>'
         )
         parts.append("</g>")
     # hall cards
     for box in boxes:
-        hall, x0, y0, x1, y1, tint = box["hall"], box["x0"], box["y0"], box["x1"], box["y1"], box["tint"]
+        hall, x0, y0, x1, y1, style = box["hall"], box["x0"], box["y0"], box["x1"], box["y1"], box["style"]
         parts.append(f'<g class="c109-hall" data-hall="{escape(hall)}">')
-        parts.append(f'<rect x="{f(x0)}" y="{f(y0)}" width="{f(x1 - x0)}" height="{f(y1 - y0)}" rx="8" fill="{tint}" stroke="#c9d3dd" stroke-width=".7"/>')
-        title_x = 140.0 if page_meta["name"] == "west12" and hall == "西1" else x0 + 11
-        parts.append(f'<text class="c109-hall-title" x="{f(title_x)}" y="{f(box["title_y"])}" font-size="21">{escape(hall)}</text>')
+        parts.append(f'<rect x="{f(x0)}" y="{f(y0)}" width="{f(x1 - x0)}" height="{f(y1 - y0)}" rx="8" fill="{style["fill"]}" stroke="{style["stroke"]}" stroke-width=".7"/>')
+        title_y = (outer["y0"] if outer else y0) - 8
+        parts.append(f'<text class="c109-hall-title" x="{f(x0)}" y="{f(title_y)}" font-size="20" fill="{style["ink"]}">{escape(hall)}</text>')
         parts.append("</g>")
-    # islands
+    # islands: cells, then translucent labels, then numbers
+    gap = CELL_GAP
     for isl in islands:
         label = isl["label"]
         hall = isl["hall"]
-        fs = isl["font"]
         if isl.get("perimeter"):
             parts.append(
                 f'<g class="c109-island" data-hall="{escape(hall)}" data-island="{escape(label)}" data-kind="perimeter">'
             )
-            gap = 0.22
+            cell_parts, label_parts, num_parts = [], [], []
             for c in isl["cells"]:
                 num = c["num"]
                 cid = f'{prefix}-{label}-{num}'
                 if "angle" in c:
                     cw, ch = c["cw"], c["ch"]
-                    nfs = max(3.2, min(cw * 0.62, ch * 0.78))
-                    parts.append(f'<g transform="translate({f(c["ox"])} {f(c["oy"])}) rotate({f(c["angle"])})">')
-                    parts.append(
+                    tr = f'translate({f(c["ox"])} {f(c["oy"])}) rotate({f(c["angle"])})'
+                    cell_parts.append(f'<g transform="{tr}">')
+                    cell_parts.append(
                         f'<rect class="c109-cell" x="{f(gap / 2)}" y="{f(gap / 2)}" width="{f(cw - gap)}" height="{f(ch - gap)}" rx=".7" data-circle="{escape(cid)}" data-island="{escape(label)}" data-hall="{escape(hall)}"/>'
                     )
-                    parts.append(
-                        f'<text class="c109-num" x="{f(cw / 2)}" y="{f(ch / 2 + nfs * 0.35)}" font-size="{f(nfs)}" pointer-events="none">{num}</text>'
+                    cell_parts.append("</g>")
+                    num_parts.append(f'<g transform="{tr}">')
+                    num_parts.append(
+                        f'<text class="c109-num" x="{f(cw / 2)}" y="{f(ch / 2 + cell_fs * 0.35)}" font-size="{f(cell_fs)}" pointer-events="none">{num}</text>'
                     )
-                    parts.append("</g>")
+                    num_parts.append("</g>")
                 else:
                     x, y, w, h = c["x"], c["y"], c["w"], c["h"]
-                    nfs = max(3.2, min(w * 0.62, h * 0.78))
-                    parts.append(
+                    cell_parts.append(
                         f'<rect class="c109-cell" x="{f(x + gap / 2)}" y="{f(y + gap / 2)}" width="{f(w - gap)}" height="{f(h - gap)}" rx=".7" data-circle="{escape(cid)}" data-island="{escape(label)}" data-hall="{escape(hall)}"/>'
                     )
-                    parts.append(
-                        f'<text class="c109-num" x="{f(x + w / 2)}" y="{f(y + h / 2 + nfs * 0.35)}" font-size="{f(nfs)}" pointer-events="none">{num}</text>'
+                    num_parts.append(
+                        f'<text class="c109-num" x="{f(x + w / 2)}" y="{f(y + h / 2 + cell_fs * 0.35)}" font-size="{f(cell_fs)}" pointer-events="none">{num}</text>'
                     )
-            pw, ph = 17.0, fs + 4.0
             for lx, ly in isl["labels"]:
-                parts.append('<g class="c109-island-label">')
-                parts.append(f'<rect x="{f(lx - pw / 2)}" y="{f(ly - ph / 2)}" width="{f(pw)}" height="{f(ph)}" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>')
-                parts.append(f'<text x="{f(lx)}" y="{f(ly + fs * 0.36)}" font-size="{f(fs)}">{escape(label)}</text>')
-                parts.append("</g>")
+                label_parts.append(
+                    f'<g class="c109-island-label"><text x="{f(lx)}" y="{f(ly + label_fs * 0.36)}" font-size="{f(label_fs)}">{escape(label)}</text></g>'
+                )
+            parts.extend(cell_parts)
+            parts.extend(label_parts)
+            parts.extend(num_parts)
             parts.append("</g>")
             continue
         R = isl["R"]
         parts.append(f'<g class="c109-island" data-hall="{escape(hall)}" data-island="{escape(label)}">')
+        cell_parts, num_parts = [], []
         row_i = 0
         for b in isl["blocks"]:
             bx0, by0, bx1, by1 = b["x0"], b["y0"], b["x1"], b["y1"]
             rb = b["R"]
             cw = (bx1 - bx0) / 2
-            rh = (by1 - by0) / rb
-            nfs = min(cw * 0.62, rh * 0.78)
-            nfs = max(3.2, nfs)
-            gap = 0.22
             for r, row in enumerate(b["rows"]):
                 g = row_i + r
                 ry0, ry1 = row["y0"], row["y1"]
@@ -627,20 +668,19 @@ def render_svg(page_meta, page_rect, islands):
                     cid = f'{prefix}-{label}-{num}'
                     cy = ry0 + (ry1 - ry0) / 2
                     cx = (sx0 + sx1) / 2
-                    parts.append(
+                    cell_parts.append(
                         f'<rect class="c109-cell" x="{f(sx0 + gap / 2)}" y="{f(ry0 + gap / 2)}" width="{f(sx1 - sx0 - gap)}" height="{f(ry1 - ry0 - gap)}" rx=".7" data-circle="{escape(cid)}" data-island="{escape(label)}" data-hall="{escape(hall)}"/>'
                     )
-                    parts.append(
-                        f'<text class="c109-num" x="{f(cx)}" y="{f(cy + nfs * 0.35)}" font-size="{f(nfs)}" pointer-events="none">{num}</text>'
+                    num_parts.append(
+                        f'<text class="c109-num" x="{f(cx)}" y="{f(cy + cell_fs * 0.35)}" font-size="{f(cell_fs)}" pointer-events="none">{num}</text>'
                     )
             row_i += rb
-        # island label pill in the widest gap
         lx, ly = isl["cx"], isl["label_y"]
-        pw, ph = 17.0, fs + 4.0
-        parts.append(f'<g class="c109-island-label">')
-        parts.append(f'<rect x="{f(lx - pw / 2)}" y="{f(ly - ph / 2)}" width="{f(pw)}" height="{f(ph)}" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>')
-        parts.append(f'<text x="{f(lx)}" y="{f(ly + fs * 0.36)}" font-size="{f(fs)}">{escape(label)}</text>')
-        parts.append("</g>")
+        parts.extend(cell_parts)
+        parts.append(
+            f'<g class="c109-island-label"><text x="{f(lx)}" y="{f(ly + label_fs * 0.36)}" font-size="{f(label_fs)}">{escape(label)}</text></g>'
+        )
+        parts.extend(num_parts)
         parts.append("</g>")
     parts.append("</g>")
     parts.append("</svg>")

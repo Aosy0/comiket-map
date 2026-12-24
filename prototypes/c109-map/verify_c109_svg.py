@@ -38,6 +38,8 @@ def check_page(name, prefix, exp_islands, exp_cells, exp_halls, exp_perim):
     assert root.tag == NS + "svg", f"{name}: bad root tag {root.tag}"
     viewbox = [float(v) for v in root.attrib["viewBox"].split()]
     assert viewbox[:2] == [0, 0] and viewbox[2] > 1000 and viewbox[3] > 700, f"{name}: odd viewBox {viewbox}"
+    num_sizes = {t.attrib.get("font-size") for t in root.findall(f".//{NS}text[@class='c109-num']")}
+    assert len(num_sizes) == 1 and None not in num_sizes, f"{name}: mixed cell font sizes {num_sizes}"
     islands = root.findall(f".//{NS}g[@class='c109-island']")
     assert len(islands) == exp_islands, f"{name}: islands {len(islands)} != {exp_islands}"
     perim_groups = [g for g in islands if g.attrib.get("data-kind") == "perimeter"]

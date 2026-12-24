@@ -2,7 +2,7 @@
   "source": "C109Map_all_B4.pdf",
   "method": "geometry reconstruction + own clean design",
   "pdf_open_s": 0.0014,
-  "total_s": 7.6099,
+  "total_s": 7.6768,
   "total_cells": 5601,
   "total_islands": 114,
   "pages": [
@@ -242,13 +242,13 @@
           "perimeter": true
         }
       ],
-      "bytes": 535271,
+      "bytes": 531149,
       "svg": "east123.svg",
-      "drawings_s": 0.4741,
-      "geometry_s": 2.6595,
-      "render_s": 0.012,
+      "drawings_s": 0.4612,
+      "geometry_s": 2.7337,
+      "render_s": 0.0133,
       "write_s": 0.0012,
-      "total_s": 3.1491
+      "total_s": 3.2116
     },
     {
       "name": "east7",
@@ -399,13 +399,13 @@
           "perimeter": true
         }
       ],
-      "bytes": 244506,
+      "bytes": 243014,
       "svg": "east7.svg",
-      "drawings_s": 0.473,
-      "geometry_s": 0.6897,
-      "render_s": 0.0054,
-      "write_s": 0.0005,
-      "total_s": 1.1701
+      "drawings_s": 0.4617,
+      "geometry_s": 0.6705,
+      "render_s": 0.006,
+      "write_s": 0.0006,
+      "total_s": 1.1402
     },
     {
       "name": "west12",
@@ -623,13 +623,13 @@
           "perimeter": true
         }
       ],
-      "bytes": 371303,
+      "bytes": 367151,
       "svg": "west12.svg",
-      "drawings_s": 0.5834,
-      "geometry_s": 1.8653,
-      "render_s": 0.0082,
-      "write_s": 0.0008,
-      "total_s": 2.4592
+      "drawings_s": 0.5725,
+      "geometry_s": 1.8766,
+      "render_s": 0.0087,
+      "write_s": 0.0009,
+      "total_s": 2.4603
     },
     {
       "name": "south12",
@@ -764,13 +764,13 @@
           "perimeter": true
         }
       ],
-      "bytes": 220546,
+      "bytes": 218216,
       "svg": "south12.svg",
-      "drawings_s": 0.2839,
-      "geometry_s": 0.5397,
-      "render_s": 0.0045,
+      "drawings_s": 0.3029,
+      "geometry_s": 0.5535,
+      "render_s": 0.0049,
       "write_s": 0.0005,
-      "total_s": 0.8299
+      "total_s": 0.8631
     }
   ]
 }
