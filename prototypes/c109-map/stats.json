@@ -1,18 +1,19 @@
 {
   "source": "C109Map_all_B4.pdf",
   "method": "geometry reconstruction + own clean design",
-  "pdf_open_s": 0.0021,
-  "total_s": 3.6135,
-  "total_cells": 5276,
-  "total_islands": 109,
+  "pdf_open_s": 0.0016,
+  "total_s": 3.7824,
+  "total_cells": 5601,
+  "total_islands": 114,
   "pages": [
     {
       "name": "east123",
       "title": "東1・東2・東3",
-      "cells": 2096,
-      "islands": 36,
+      "cells": 2187,
+      "islands": 37,
       "blocks": 144,
       "halls": [
+        "外周",
         "東1",
         "東2",
         "東3"
@@ -233,21 +234,27 @@
           "island": "イ",
           "rows": 26,
           "cells": 52
+        },
+        {
+          "hall": "外周",
+          "island": "ア",
+          "cells": 91,
+          "perimeter": true
         }
       ],
-      "bytes": 512610,
+      "bytes": 534966,
       "svg": "east123.svg",
-      "drawings_s": 0.4593,
-      "geometry_s": 0.839,
-      "render_s": 0.0106,
+      "drawings_s": 0.5543,
+      "geometry_s": 0.8367,
+      "render_s": 0.0113,
       "write_s": 0.0011,
-      "total_s": 1.3125
+      "total_s": 1.4059
     },
     {
       "name": "east7",
       "title": "東7",
-      "cells": 966,
-      "islands": 22,
+      "cells": 1014,
+      "islands": 23,
       "blocks": 41,
       "halls": [
         "東7"
@@ -384,21 +391,27 @@
           "island": "N",
           "rows": 6,
           "cells": 12
+        },
+        {
+          "hall": "東7",
+          "island": "A",
+          "cells": 48,
+          "perimeter": true
         }
       ],
-      "bytes": 233474,
+      "bytes": 246072,
       "svg": "east7.svg",
-      "drawings_s": 0.4865,
-      "geometry_s": 0.2021,
-      "render_s": 0.0048,
+      "drawings_s": 0.5004,
+      "geometry_s": 0.2193,
+      "render_s": 0.0052,
       "write_s": 0.0005,
-      "total_s": 0.6953
+      "total_s": 0.7268
     },
     {
       "name": "west12",
       "title": "西1・西2",
-      "cells": 1368,
-      "islands": 32,
+      "cells": 1500,
+      "islands": 34,
       "blocks": 94,
       "halls": [
         "西1",
@@ -437,7 +450,7 @@
         },
         {
           "hall": "西1",
-          "island": "め",
+          "island": "ぬ",
           "rows": 13,
           "cells": 26
         },
@@ -596,25 +609,38 @@
           "island": "い",
           "rows": 26,
           "cells": 52
+        },
+        {
+          "hall": "西1",
+          "island": "め",
+          "cells": 69,
+          "perimeter": true
+        },
+        {
+          "hall": "西2",
+          "island": "あ",
+          "cells": 63,
+          "perimeter": true
         }
       ],
-      "bytes": 338391,
+      "bytes": 371248,
       "svg": "west12.svg",
-      "drawings_s": 0.5569,
-      "geometry_s": 0.5548,
-      "render_s": 0.0082,
-      "write_s": 0.0008,
-      "total_s": 1.1224
+      "drawings_s": 0.5525,
+      "geometry_s": 0.5822,
+      "render_s": 0.0097,
+      "write_s": 0.0011,
+      "total_s": 1.147
     },
     {
       "name": "south12",
       "title": "南1・南2",
-      "cells": 846,
-      "islands": 19,
+      "cells": 900,
+      "islands": 20,
       "blocks": 57,
       "halls": [
         "南1",
-        "南2"
+        "南2",
+        "外周"
       ],
       "regions": [
         {
@@ -730,15 +756,21 @@
           "island": "b",
           "rows": 23,
           "cells": 46
+        },
+        {
+          "hall": "外周",
+          "island": "a",
+          "cells": 54,
+          "perimeter": true
         }
       ],
-      "bytes": 207423,
+      "bytes": 220959,
       "svg": "south12.svg",
-      "drawings_s": 0.3231,
-      "geometry_s": 0.1514,
-      "render_s": 0.0042,
+      "drawings_s": 0.3328,
+      "geometry_s": 0.1614,
+      "render_s": 0.0043,
       "write_s": 0.0005,
-      "total_s": 0.4809
+      "total_s": 0.5008
     }
   ]
 }

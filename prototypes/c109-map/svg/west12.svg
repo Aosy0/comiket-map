@@ -13,7 +13,7 @@
 <g class="c109-map-content" transform="translate(-5.15 0)">
 <g class="c109-hall" data-hall="西1">
 <rect x="103.29" y="80.28" width="374.06" height="577.49" rx="8" fill="#f1f6fb" stroke="#c9d3dd" stroke-width=".7"/>
-<text class="c109-hall-title" x="114.29" y="102.28" font-size="21">西1</text>
+<text class="c109-hall-title" x="140" y="102.28" font-size="21">西1</text>
 </g>
 <g class="c109-hall" data-hall="西2">
 <rect x="561.74" y="80.28" width="377.07" height="577.49" rx="8" fill="#f8f3ea" stroke="#c9d3dd" stroke-width=".7"/>
@@ -569,62 +569,62 @@
 <text x="254.51" y="194.48" font-size="12.5">ね</text>
 </g>
 </g>
-<g class="c109-island" data-hall="西1" data-island="め">
-<rect class="c109-cell" x="273.92" y="110.39" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-14" data-island="め" data-hall="西1"/>
+<g class="c109-island" data-hall="西1" data-island="ぬ">
+<rect class="c109-cell" x="273.92" y="110.39" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-14" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="117.14" font-size="6.92" pointer-events="none">14</text>
-<rect class="c109-cell" x="286.23" y="110.39" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-13" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="110.39" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-13" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="117.14" font-size="6.92" pointer-events="none">13</text>
-<rect class="c109-cell" x="273.92" y="119.26" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-15" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="119.26" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-15" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="126.01" font-size="6.92" pointer-events="none">15</text>
-<rect class="c109-cell" x="286.23" y="119.26" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-12" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="119.26" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-12" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="126.01" font-size="6.92" pointer-events="none">12</text>
-<rect class="c109-cell" x="273.92" y="128.13" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-16" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="128.13" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-16" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="134.87" font-size="6.92" pointer-events="none">16</text>
-<rect class="c109-cell" x="286.23" y="128.13" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-11" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="128.13" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-11" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="134.87" font-size="6.92" pointer-events="none">11</text>
-<rect class="c109-cell" x="273.92" y="137" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-17" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="137" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-17" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="143.74" font-size="6.92" pointer-events="none">17</text>
-<rect class="c109-cell" x="286.23" y="137" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-10" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="137" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-10" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="143.74" font-size="6.92" pointer-events="none">10</text>
-<rect class="c109-cell" x="273.92" y="145.87" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-18" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="145.87" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-18" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="152.61" font-size="6.92" pointer-events="none">18</text>
-<rect class="c109-cell" x="286.23" y="145.87" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-9" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="145.87" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-9" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="152.61" font-size="6.92" pointer-events="none">9</text>
-<rect class="c109-cell" x="273.92" y="154.73" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-19" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="154.73" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-19" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="161.48" font-size="6.92" pointer-events="none">19</text>
-<rect class="c109-cell" x="286.23" y="154.73" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-8" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="154.73" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-8" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="161.48" font-size="6.92" pointer-events="none">8</text>
-<rect class="c109-cell" x="273.92" y="163.6" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-20" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="163.6" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-20" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="170.35" font-size="6.92" pointer-events="none">20</text>
-<rect class="c109-cell" x="286.23" y="163.6" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-7" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="163.6" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-7" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="170.35" font-size="6.92" pointer-events="none">7</text>
-<rect class="c109-cell" x="273.92" y="172.47" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-21" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.92" y="172.47" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-21" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.97" y="179.22" font-size="6.92" pointer-events="none">21</text>
-<rect class="c109-cell" x="286.23" y="172.47" width="12.09" height="8.65" rx=".7" data-circle="西1-2-め-6" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="286.23" y="172.47" width="12.09" height="8.65" rx=".7" data-circle="西1-2-ぬ-6" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.28" y="179.22" font-size="6.92" pointer-events="none">6</text>
-<rect class="c109-cell" x="273.67" y="198.85" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-22" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.67" y="198.85" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-22" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.72" y="205.66" font-size="6.99" pointer-events="none">22</text>
-<rect class="c109-cell" x="285.98" y="198.85" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-5" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="285.98" y="198.85" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-5" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.03" y="205.66" font-size="6.99" pointer-events="none">5</text>
-<rect class="c109-cell" x="273.67" y="207.81" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-23" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.67" y="207.81" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-23" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.72" y="214.62" font-size="6.99" pointer-events="none">23</text>
-<rect class="c109-cell" x="285.98" y="207.81" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-4" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="285.98" y="207.81" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-4" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.03" y="214.62" font-size="6.99" pointer-events="none">4</text>
-<rect class="c109-cell" x="273.67" y="216.77" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-24" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.67" y="216.77" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-24" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.72" y="223.58" font-size="6.99" pointer-events="none">24</text>
-<rect class="c109-cell" x="285.98" y="216.77" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-3" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="285.98" y="216.77" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-3" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.03" y="223.58" font-size="6.99" pointer-events="none">3</text>
-<rect class="c109-cell" x="273.67" y="225.73" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-25" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.67" y="225.73" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-25" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.72" y="232.55" font-size="6.99" pointer-events="none">25</text>
-<rect class="c109-cell" x="285.98" y="225.73" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-2" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="285.98" y="225.73" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-2" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.03" y="232.55" font-size="6.99" pointer-events="none">2</text>
-<rect class="c109-cell" x="273.67" y="234.69" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-26" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="273.67" y="234.69" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-26" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="279.72" y="241.51" font-size="6.99" pointer-events="none">26</text>
-<rect class="c109-cell" x="285.98" y="234.69" width="12.09" height="8.74" rx=".7" data-circle="西1-2-め-1" data-island="め" data-hall="西1"/>
+<rect class="c109-cell" x="285.98" y="234.69" width="12.09" height="8.74" rx=".7" data-circle="西1-2-ぬ-1" data-island="ぬ" data-hall="西1"/>
 <text class="c109-num" x="292.03" y="241.51" font-size="6.99" pointer-events="none">1</text>
 <g class="c109-island-label">
 <rect x="277.5" y="181.73" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
-<text x="286" y="194.48" font-size="12.5">め</text>
+<text x="286" y="194.48" font-size="12.5">ぬ</text>
 </g>
 </g>
 <g class="c109-island" data-hall="西1" data-island="に">
@@ -2945,6 +2945,298 @@
 <g class="c109-island-label">
 <rect x="911" y="581.28" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
 <text x="919.5" y="594.03" font-size="12.5">い</text>
+</g>
+</g>
+<g class="c109-island" data-hall="西1" data-island="め" data-kind="perimeter">
+<rect class="c109-cell" x="112.83" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-40" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="118.61" y="83.92" font-size="6.09" pointer-events="none">40</text>
+<rect class="c109-cell" x="124.6" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-41" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="130.38" y="83.92" font-size="6.09" pointer-events="none">41</text>
+<rect class="c109-cell" x="136.37" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-42" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="142.15" y="83.92" font-size="6.09" pointer-events="none">42</text>
+<rect class="c109-cell" x="166.61" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-め-43" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="172.47" y="76.92" font-size="6.09" pointer-events="none">43</text>
+<rect class="c109-cell" x="181.94" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-め-44" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="187.8" y="76.92" font-size="6.09" pointer-events="none">44</text>
+<rect class="c109-cell" x="196.67" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-め-45" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="202.53" y="76.92" font-size="6.09" pointer-events="none">45</text>
+<rect class="c109-cell" x="226.7" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-46" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="232.47" y="83.92" font-size="6.09" pointer-events="none">46</text>
+<rect class="c109-cell" x="238.46" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-47" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="244.24" y="83.92" font-size="6.09" pointer-events="none">47</text>
+<rect class="c109-cell" x="250.23" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-48" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="256.01" y="83.92" font-size="6.09" pointer-events="none">48</text>
+<rect class="c109-cell" x="331.99" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-49" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="337.77" y="83.92" font-size="6.09" pointer-events="none">49</text>
+<rect class="c109-cell" x="343.76" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-50" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="349.53" y="83.92" font-size="6.09" pointer-events="none">50</text>
+<rect class="c109-cell" x="355.53" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-51" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="361.3" y="83.92" font-size="6.09" pointer-events="none">51</text>
+<rect class="c109-cell" x="385.96" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-め-52" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="391.82" y="76.92" font-size="6.09" pointer-events="none">52</text>
+<rect class="c109-cell" x="401.99" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-め-53" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="407.85" y="76.92" font-size="6.09" pointer-events="none">53</text>
+<rect class="c109-cell" x="418.02" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-め-54" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="423.88" y="76.92" font-size="6.09" pointer-events="none">54</text>
+<rect class="c109-cell" x="444.66" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-55" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="450.44" y="83.92" font-size="6.09" pointer-events="none">55</text>
+<rect class="c109-cell" x="456.43" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-56" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="462.21" y="83.92" font-size="6.09" pointer-events="none">56</text>
+<rect class="c109-cell" x="468.2" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-め-57" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="473.97" y="83.92" font-size="6.09" pointer-events="none">57</text>
+<rect class="c109-cell" x="79.9" y="106.05" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-39" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="113.52" font-size="4.84" pointer-events="none">39</text>
+<rect class="c109-cell" x="79.9" y="117.82" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-38" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="125.29" font-size="4.84" pointer-events="none">38</text>
+<rect class="c109-cell" x="79.9" y="129.59" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-37" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="137.06" font-size="4.84" pointer-events="none">37</text>
+<rect class="c109-cell" x="70.44" y="155.41" width="8.15" height="11.72" rx=".7" data-circle="西1-2-め-36" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="74.52" y="163.09" font-size="5.19" pointer-events="none">36</text>
+<rect class="c109-cell" x="70.45" y="170.68" width="8.15" height="11.72" rx=".7" data-circle="西1-2-め-35" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="74.52" y="178.36" font-size="5.19" pointer-events="none">35</text>
+<rect class="c109-cell" x="70.45" y="186.34" width="8.15" height="11.72" rx=".7" data-circle="西1-2-め-34" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="74.52" y="194.02" font-size="5.19" pointer-events="none">34</text>
+<rect class="c109-cell" x="79.9" y="211.73" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-33" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="219.2" font-size="4.84" pointer-events="none">33</text>
+<rect class="c109-cell" x="79.9" y="223.49" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-32" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="230.96" font-size="4.84" pointer-events="none">32</text>
+<rect class="c109-cell" x="79.9" y="235.26" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-31" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="242.73" font-size="4.84" pointer-events="none">31</text>
+<rect class="c109-cell" x="79.9" y="303.52" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-30" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="310.99" font-size="4.84" pointer-events="none">30</text>
+<rect class="c109-cell" x="79.9" y="315.29" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-29" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="322.76" font-size="4.84" pointer-events="none">29</text>
+<rect class="c109-cell" x="79.9" y="327.06" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-28" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="334.53" font-size="4.84" pointer-events="none">28</text>
+<rect class="c109-cell" x="79.9" y="407.94" width="7.59" height="11.43" rx=".7" data-circle="西1-2-め-27" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="415.35" font-size="4.84" pointer-events="none">27</text>
+<rect class="c109-cell" x="79.9" y="419.59" width="7.59" height="11.43" rx=".7" data-circle="西1-2-め-26" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="427" font-size="4.84" pointer-events="none">26</text>
+<rect class="c109-cell" x="79.9" y="431.24" width="7.59" height="11.43" rx=".7" data-circle="西1-2-め-25" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="438.64" font-size="4.84" pointer-events="none">25</text>
+<rect class="c109-cell" x="79.9" y="501.31" width="7.59" height="11.43" rx=".7" data-circle="西1-2-め-24" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="508.72" font-size="4.84" pointer-events="none">24</text>
+<rect class="c109-cell" x="79.9" y="512.96" width="7.59" height="11.43" rx=".7" data-circle="西1-2-め-23" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="520.37" font-size="4.84" pointer-events="none">23</text>
+<rect class="c109-cell" x="79.9" y="524.61" width="7.59" height="11.43" rx=".7" data-circle="西1-2-め-22" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="532.02" font-size="4.84" pointer-events="none">22</text>
+<rect class="c109-cell" x="70.91" y="551.99" width="7.59" height="11.72" rx=".7" data-circle="西1-2-め-21" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="74.7" y="559.54" font-size="4.84" pointer-events="none">21</text>
+<rect class="c109-cell" x="70.91" y="565.66" width="7.59" height="11.72" rx=".7" data-circle="西1-2-め-20" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="74.7" y="573.22" font-size="4.84" pointer-events="none">20</text>
+<rect class="c109-cell" x="70.9" y="579.92" width="7.59" height="11.72" rx=".7" data-circle="西1-2-め-19" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="74.7" y="587.48" font-size="4.84" pointer-events="none">19</text>
+<rect class="c109-cell" x="79.9" y="607.29" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-18" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="614.76" font-size="4.84" pointer-events="none">18</text>
+<rect class="c109-cell" x="79.9" y="619.06" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-17" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="626.53" font-size="4.84" pointer-events="none">17</text>
+<rect class="c109-cell" x="79.9" y="630.83" width="7.59" height="11.55" rx=".7" data-circle="西1-2-め-16" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="83.7" y="638.3" font-size="4.84" pointer-events="none">16</text>
+<rect class="c109-cell" x="328.09" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-め-61" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="333.86" y="282.46" font-size="6.09" pointer-events="none">61</text>
+<rect class="c109-cell" x="339.84" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-め-60" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="345.61" y="282.46" font-size="6.09" pointer-events="none">60</text>
+<rect class="c109-cell" x="351.59" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-め-59" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="357.35" y="282.46" font-size="6.09" pointer-events="none">59</text>
+<rect class="c109-cell" x="363.34" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-め-58" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="369.1" y="282.46" font-size="6.09" pointer-events="none">58</text>
+<rect class="c109-cell" x="294.38" y="499.2" width="8.4" height="11.53" rx=".7" data-circle="西1-2-め-66" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.58" y="506.84" font-size="5.34" pointer-events="none">66</text>
+<rect class="c109-cell" x="294.38" y="510.95" width="8.4" height="11.53" rx=".7" data-circle="西1-2-め-67" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.58" y="518.59" font-size="5.34" pointer-events="none">67</text>
+<rect class="c109-cell" x="294.38" y="522.7" width="8.4" height="11.53" rx=".7" data-circle="西1-2-め-68" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.58" y="530.33" font-size="5.34" pointer-events="none">68</text>
+<rect class="c109-cell" x="294.38" y="534.45" width="8.4" height="11.53" rx=".7" data-circle="西1-2-め-69" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.58" y="542.08" font-size="5.34" pointer-events="none">69</text>
+<rect class="c109-cell" x="294.6" y="599.18" width="8.77" height="11.58" rx=".7" data-circle="西1-2-め-70" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.98" y="606.92" font-size="5.58" pointer-events="none">70</text>
+<rect class="c109-cell" x="294.6" y="610.98" width="8.77" height="11.58" rx=".7" data-circle="西1-2-め-71" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.98" y="618.72" font-size="5.58" pointer-events="none">71</text>
+<rect class="c109-cell" x="294.6" y="622.78" width="8.77" height="11.58" rx=".7" data-circle="西1-2-め-72" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.98" y="630.52" font-size="5.58" pointer-events="none">72</text>
+<rect class="c109-cell" x="294.6" y="634.58" width="8.77" height="11.58" rx=".7" data-circle="西1-2-め-73" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="298.98" y="642.33" font-size="5.58" pointer-events="none">73</text>
+<rect class="c109-cell" x="99.88" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-15" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="105.62" y="674.56" font-size="6.09" pointer-events="none">15</text>
+<rect class="c109-cell" x="111.58" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-14" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="117.32" y="674.56" font-size="6.09" pointer-events="none">14</text>
+<rect class="c109-cell" x="123.28" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-13" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="129.02" y="674.56" font-size="6.09" pointer-events="none">13</text>
+<rect class="c109-cell" x="134.98" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-12" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="140.73" y="674.56" font-size="6.09" pointer-events="none">12</text>
+<rect class="c109-cell" x="146.69" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-11" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="152.43" y="674.56" font-size="6.09" pointer-events="none">11</text>
+<rect class="c109-cell" x="158.39" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-10" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="164.13" y="674.56" font-size="6.09" pointer-events="none">10</text>
+<rect class="c109-cell" x="170.09" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-9" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="175.83" y="674.56" font-size="6.09" pointer-events="none">9</text>
+<rect class="c109-cell" x="181.79" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-8" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="187.54" y="674.56" font-size="6.09" pointer-events="none">8</text>
+<rect class="c109-cell" x="193.5" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-7" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="199.24" y="674.56" font-size="6.09" pointer-events="none">7</text>
+<rect class="c109-cell" x="205.2" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-6" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="210.94" y="674.56" font-size="6.09" pointer-events="none">6</text>
+<rect class="c109-cell" x="216.9" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-5" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="222.64" y="674.56" font-size="6.09" pointer-events="none">5</text>
+<rect class="c109-cell" x="228.6" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-4" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="234.35" y="674.56" font-size="6.09" pointer-events="none">4</text>
+<rect class="c109-cell" x="240.31" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-3" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="246.05" y="674.56" font-size="6.09" pointer-events="none">3</text>
+<rect class="c109-cell" x="252.01" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-2" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="257.75" y="674.56" font-size="6.09" pointer-events="none">2</text>
+<rect class="c109-cell" x="263.71" y="668.64" width="11.48" height="7.59" rx=".7" data-circle="西1-2-め-1" data-island="め" data-hall="西1"/>
+<text class="c109-num" x="269.45" y="674.56" font-size="6.09" pointer-events="none">1</text>
+<g class="c109-island-label">
+<rect x="114.7" y="86.55" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
+<text x="123.2" y="99.3" font-size="12.5">め</text>
+</g>
+<g class="c109-island-label">
+<rect x="85.9" y="639.15" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
+<text x="94.4" y="651.9" font-size="12.5">め</text>
+</g>
+<g class="c109-island-label">
+<rect x="398.3" y="267.25" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
+<text x="406.8" y="280" font-size="12.5">め</text>
+</g>
+</g>
+<g class="c109-island" data-hall="西2" data-island="あ" data-kind="perimeter">
+<rect class="c109-cell" x="914.43" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-40" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="920.2" y="83.92" font-size="6.09" pointer-events="none">40</text>
+<rect class="c109-cell" x="902.66" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-41" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="908.43" y="83.92" font-size="6.09" pointer-events="none">41</text>
+<rect class="c109-cell" x="890.89" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-42" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="896.66" y="83.92" font-size="6.09" pointer-events="none">42</text>
+<rect class="c109-cell" x="862.08" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-あ-43" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="867.94" y="76.92" font-size="6.09" pointer-events="none">43</text>
+<rect class="c109-cell" x="846.81" y="70.99" width="11.72" height="7.59" rx=".7" data-circle="西1-2-あ-44" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="852.67" y="76.92" font-size="6.09" pointer-events="none">44</text>
+<rect class="c109-cell" x="831.02" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-あ-45" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="836.88" y="76.92" font-size="6.09" pointer-events="none">45</text>
+<rect class="c109-cell" x="802.34" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-46" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="808.12" y="83.92" font-size="6.09" pointer-events="none">46</text>
+<rect class="c109-cell" x="790.57" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-47" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="796.35" y="83.92" font-size="6.09" pointer-events="none">47</text>
+<rect class="c109-cell" x="778.8" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-48" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="784.58" y="83.92" font-size="6.09" pointer-events="none">48</text>
+<rect class="c109-cell" x="697.04" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-49" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="702.82" y="83.92" font-size="6.09" pointer-events="none">49</text>
+<rect class="c109-cell" x="685.28" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-50" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="691.05" y="83.92" font-size="6.09" pointer-events="none">50</text>
+<rect class="c109-cell" x="673.51" y="77.99" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-51" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="679.28" y="83.92" font-size="6.09" pointer-events="none">51</text>
+<rect class="c109-cell" x="644.49" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-あ-52" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="650.34" y="76.92" font-size="6.09" pointer-events="none">52</text>
+<rect class="c109-cell" x="629.15" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-あ-53" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="635.01" y="76.92" font-size="6.09" pointer-events="none">53</text>
+<rect class="c109-cell" x="613.43" y="71" width="11.72" height="7.59" rx=".7" data-circle="西1-2-あ-54" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="619.28" y="76.92" font-size="6.09" pointer-events="none">54</text>
+<rect class="c109-cell" x="583.35" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-55" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="589.12" y="83.92" font-size="6.09" pointer-events="none">55</text>
+<rect class="c109-cell" x="571.58" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-56" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="577.35" y="83.92" font-size="6.09" pointer-events="none">56</text>
+<rect class="c109-cell" x="559.81" y="78" width="11.55" height="7.59" rx=".7" data-circle="西1-2-あ-57" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="565.58" y="83.92" font-size="6.09" pointer-events="none">57</text>
+<rect class="c109-cell" x="955.29" y="106.05" width="8.39" height="11.8" rx=".7" data-circle="西1-2-あ-39" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.48" y="113.82" font-size="5.34" pointer-events="none">39</text>
+<rect class="c109-cell" x="955.29" y="118.07" width="8.39" height="11.8" rx=".7" data-circle="西1-2-あ-38" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.48" y="125.83" font-size="5.34" pointer-events="none">38</text>
+<rect class="c109-cell" x="955.29" y="130.08" width="8.39" height="11.8" rx=".7" data-circle="西1-2-あ-37" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.48" y="137.85" font-size="5.34" pointer-events="none">37</text>
+<rect class="c109-cell" x="960.56" y="154.49" width="8.5" height="12.58" rx=".7" data-circle="西1-2-あ-36" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="964.81" y="162.67" font-size="5.41" pointer-events="none">36</text>
+<rect class="c109-cell" x="960.61" y="170.21" width="8.5" height="12.58" rx=".7" data-circle="西1-2-あ-35" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="964.86" y="178.4" font-size="5.41" pointer-events="none">35</text>
+<rect class="c109-cell" x="960.56" y="185.63" width="8.5" height="12.58" rx=".7" data-circle="西1-2-あ-34" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="964.81" y="193.81" font-size="5.41" pointer-events="none">34</text>
+<rect class="c109-cell" x="955.56" y="211.72" width="8.22" height="11.55" rx=".7" data-circle="西1-2-あ-33" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.67" y="219.33" font-size="5.23" pointer-events="none">33</text>
+<rect class="c109-cell" x="955.56" y="223.49" width="8.22" height="11.55" rx=".7" data-circle="西1-2-あ-32" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.67" y="231.1" font-size="5.23" pointer-events="none">32</text>
+<rect class="c109-cell" x="955.56" y="235.26" width="8.22" height="11.55" rx=".7" data-circle="西1-2-あ-31" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.67" y="242.87" font-size="5.23" pointer-events="none">31</text>
+<rect class="c109-cell" x="956.09" y="303.52" width="7.59" height="11.55" rx=".7" data-circle="西1-2-あ-30" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="310.99" font-size="4.84" pointer-events="none">30</text>
+<rect class="c109-cell" x="956.09" y="315.29" width="7.59" height="11.55" rx=".7" data-circle="西1-2-あ-29" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="322.76" font-size="4.84" pointer-events="none">29</text>
+<rect class="c109-cell" x="956.09" y="327.06" width="7.59" height="11.55" rx=".7" data-circle="西1-2-あ-28" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="334.53" font-size="4.84" pointer-events="none">28</text>
+<rect class="c109-cell" x="956.09" y="406.82" width="7.59" height="11.66" rx=".7" data-circle="西1-2-あ-27" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="414.35" font-size="4.84" pointer-events="none">27</text>
+<rect class="c109-cell" x="956.09" y="418.71" width="7.59" height="11.66" rx=".7" data-circle="西1-2-あ-26" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="426.24" font-size="4.84" pointer-events="none">26</text>
+<rect class="c109-cell" x="956.09" y="430.59" width="7.59" height="11.66" rx=".7" data-circle="西1-2-あ-25" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="438.12" font-size="4.84" pointer-events="none">25</text>
+<rect class="c109-cell" x="956.09" y="501.31" width="7.59" height="11.43" rx=".7" data-circle="西1-2-あ-24" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="508.72" font-size="4.84" pointer-events="none">24</text>
+<rect class="c109-cell" x="956.09" y="512.96" width="7.59" height="11.43" rx=".7" data-circle="西1-2-あ-23" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="520.37" font-size="4.84" pointer-events="none">23</text>
+<rect class="c109-cell" x="956.09" y="524.6" width="7.59" height="11.43" rx=".7" data-circle="西1-2-あ-22" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="959.88" y="532.01" font-size="4.84" pointer-events="none">22</text>
+<rect class="c109-cell" x="666.59" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-あ-58" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="672.36" y="282.46" font-size="6.09" pointer-events="none">58</text>
+<rect class="c109-cell" x="678.34" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-あ-59" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="684.1" y="282.46" font-size="6.09" pointer-events="none">59</text>
+<rect class="c109-cell" x="690.09" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-あ-60" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="695.85" y="282.46" font-size="6.09" pointer-events="none">60</text>
+<rect class="c109-cell" x="701.84" y="276.53" width="11.53" height="7.59" rx=".7" data-circle="西1-2-あ-61" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="707.6" y="282.46" font-size="6.09" pointer-events="none">61</text>
+<rect class="c109-cell" x="737.85" y="499.25" width="8.4" height="11.53" rx=".7" data-circle="西1-2-あ-66" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.05" y="506.88" font-size="5.34" pointer-events="none">66</text>
+<rect class="c109-cell" x="737.85" y="510.99" width="8.4" height="11.53" rx=".7" data-circle="西1-2-あ-67" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.05" y="518.63" font-size="5.34" pointer-events="none">67</text>
+<rect class="c109-cell" x="737.85" y="522.74" width="8.4" height="11.53" rx=".7" data-circle="西1-2-あ-68" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.05" y="530.38" font-size="5.34" pointer-events="none">68</text>
+<rect class="c109-cell" x="737.85" y="534.49" width="8.4" height="11.53" rx=".7" data-circle="西1-2-あ-69" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.05" y="542.13" font-size="5.34" pointer-events="none">69</text>
+<rect class="c109-cell" x="738.07" y="599.22" width="8.77" height="11.58" rx=".7" data-circle="西1-2-あ-70" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.45" y="606.96" font-size="5.58" pointer-events="none">70</text>
+<rect class="c109-cell" x="738.07" y="611.02" width="8.77" height="11.58" rx=".7" data-circle="西1-2-あ-71" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.45" y="618.77" font-size="5.58" pointer-events="none">71</text>
+<rect class="c109-cell" x="738.07" y="622.82" width="8.77" height="11.58" rx=".7" data-circle="西1-2-あ-72" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.45" y="630.57" font-size="5.58" pointer-events="none">72</text>
+<rect class="c109-cell" x="738.07" y="634.63" width="8.77" height="11.58" rx=".7" data-circle="西1-2-あ-73" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="742.45" y="642.37" font-size="5.58" pointer-events="none">73</text>
+<rect class="c109-cell" x="767.34" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-1" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="773.08" y="675.82" font-size="6.09" pointer-events="none">1</text>
+<rect class="c109-cell" x="779.05" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-2" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="784.79" y="675.82" font-size="6.09" pointer-events="none">2</text>
+<rect class="c109-cell" x="790.75" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-3" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="796.49" y="675.82" font-size="6.09" pointer-events="none">3</text>
+<rect class="c109-cell" x="802.45" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-4" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="808.19" y="675.82" font-size="6.09" pointer-events="none">4</text>
+<rect class="c109-cell" x="814.15" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-5" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="819.89" y="675.82" font-size="6.09" pointer-events="none">5</text>
+<rect class="c109-cell" x="825.86" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-6" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="831.6" y="675.82" font-size="6.09" pointer-events="none">6</text>
+<rect class="c109-cell" x="837.56" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-7" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="843.3" y="675.82" font-size="6.09" pointer-events="none">7</text>
+<rect class="c109-cell" x="849.26" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-8" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="855" y="675.82" font-size="6.09" pointer-events="none">8</text>
+<rect class="c109-cell" x="860.96" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-9" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="866.7" y="675.82" font-size="6.09" pointer-events="none">9</text>
+<rect class="c109-cell" x="872.67" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-10" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="878.41" y="675.82" font-size="6.09" pointer-events="none">10</text>
+<rect class="c109-cell" x="884.37" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-11" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="890.11" y="675.82" font-size="6.09" pointer-events="none">11</text>
+<rect class="c109-cell" x="896.07" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-12" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="901.81" y="675.82" font-size="6.09" pointer-events="none">12</text>
+<rect class="c109-cell" x="907.77" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-13" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="913.51" y="675.82" font-size="6.09" pointer-events="none">13</text>
+<rect class="c109-cell" x="919.48" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-14" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="925.22" y="675.82" font-size="6.09" pointer-events="none">14</text>
+<rect class="c109-cell" x="931.18" y="669.89" width="11.48" height="7.59" rx=".7" data-circle="西1-2-あ-15" data-island="あ" data-hall="西2"/>
+<text class="c109-num" x="936.92" y="675.82" font-size="6.09" pointer-events="none">15</text>
+<g class="c109-island-label">
+<rect x="913.7" y="86.65" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
+<text x="922.2" y="99.4" font-size="12.5">あ</text>
+</g>
+<g class="c109-island-label">
+<rect x="914.8" y="651.95" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
+<text x="923.3" y="664.7" font-size="12.5">あ</text>
+</g>
+<g class="c109-island-label">
+<rect x="638.5" y="270.85" width="17" height="16.5" rx="4" fill="#ffffff" stroke="#c3ccd6" stroke-width=".5"/>
+<text x="647" y="283.6" font-size="12.5">あ</text>
 </g>
 </g>
 </g>
