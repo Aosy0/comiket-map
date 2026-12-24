@@ -59,10 +59,10 @@ def find_blocks(drawings, pno):
     return blocks
 
 
-def row_count(block, drawings):
+def horizontal_separators(block, drawings):
     x0, y0, x1, y1 = block["x0"], block["y0"], block["x1"], block["y1"]
     bw = x1 - x0
-    ys = []
+    seps = []
     for d in drawings:
         r = d["rect"]
         if abs(r.width - bw) > 2.0:
@@ -76,13 +76,71 @@ def row_count(block, drawings):
             d.get("type") in ("f", "fs") and r.height < 3.0 and isdark(d.get("fill"))
         )
         if sep:
-            ys.append(cy)
-    ys.sort()
+            # thin lines occupy no band; filled bars at least 0.5 thick are thick bands
+            if d.get("type") in ("f", "fs") and r.height >= 0.5:
+                seps.append((cy, r.y0, r.y1))
+            else:
+                seps.append((cy, cy, cy))
+    seps.sort()
     uniq = []
-    for v in ys:
-        if not uniq or v - uniq[-1] > 0.8:
-            uniq.append(v)
-    return len(uniq) + 1
+    for cy, top, bottom in seps:
+        if not uniq or cy - uniq[-1][0] > 0.8:
+            uniq.append([cy, top, bottom])
+        else:
+            u = uniq[-1]
+            u[1] = min(u[1], top)
+            u[2] = max(u[2], bottom)
+    return [(top, bottom) for _, top, bottom in uniq]
+
+
+def row_count(block, drawings):
+    return len(horizontal_separators(block, drawings)) + 1
+
+
+def block_layout(block, drawings):
+    x0, y0, x1, y1 = block["x0"], block["y0"], block["x1"], block["y1"]
+    rows = []
+    prev = y0
+    for top, bottom in horizontal_separators(block, drawings):
+        rows.append((prev, top))
+        prev = bottom
+    rows.append((prev, y1))
+    assert len(rows) == block["R"], (len(rows), block["R"])
+    min_h = min(b - a for a, b in rows)
+    cx = (x0 + x1) / 2
+    walls = []
+    for d in drawings:
+        r = d["rect"]
+        if d.get("type") not in ("f", "fs") or not isdark(d.get("fill")):
+            continue
+        if not (0.8 <= r.width <= 2.5 and r.height >= 0.6 * min_h):
+            continue
+        if not (x0 + 1 < r.x0 and r.x1 < x1 - 1):
+            continue
+        if abs((r.x0 + r.x1) / 2 - cx) > 1.6:
+            continue
+        if r.y0 < y0 - 0.5 or r.y1 > y1 + 0.5:
+            continue
+        walls.append((r.x0, r.x1, r.y0, r.y1))
+    uniq_walls = []
+    for w in sorted(walls, key=lambda w: -(w[3] - w[2])):
+        if not any(
+            abs(w[0] - u[0]) < 0.25
+            and abs(w[1] - u[1]) < 0.25
+            and abs(w[2] - u[2]) < 0.5
+            and abs(w[3] - u[3]) < 0.5
+            for u in uniq_walls
+        ):
+            uniq_walls.append(w)
+    layout = []
+    for a, b in rows:
+        split = None
+        for wx0, wx1, wy0, wy1 in uniq_walls:
+            if min(b, wy1) - max(a, wy0) > 0.5 * (b - a):
+                split = (wx0, wx1)
+                break
+        layout.append({"y0": a, "y1": b, "wall": split})
+    return layout
 
 
 def group_columns(blocks, tol=2.5):
@@ -351,6 +409,8 @@ def build_islands(drawings, pno):
     for b in blocks:
         b["R"] = row_count(b, drawings)
     blocks = dedupe_blocks(blocks)
+    for b in blocks:
+        b["rows"] = block_layout(b, drawings)
     cols = group_columns(blocks)
     islands = []
     if pno == 0:
@@ -401,6 +461,28 @@ def render_svg(page_meta, page_rect, islands):
     W, H = page_rect.width, page_rect.height
     prefix = page_meta["prefix"]
     std_islands = [isl for isl in islands if not isl.get("perimeter")]
+
+    def perimeter_bounds(isl):
+        xs, ys = [], []
+        for c in isl["cells"]:
+            if "angle" in c:
+                a = math.radians(c["angle"])
+                ca, sa = math.cos(a), math.sin(a)
+                pts = [
+                    (c["ox"] + x * ca - y * sa, c["oy"] + x * sa + y * ca)
+                    for x, y in ((0, 0), (c["cw"], 0), (c["cw"], c["ch"]), (0, c["ch"]))
+                ]
+            else:
+                pts = [
+                    (c["x"], c["y"]),
+                    (c["x"] + c["w"], c["y"]),
+                    (c["x"] + c["w"], c["y"] + c["h"]),
+                    (c["x"], c["y"] + c["h"]),
+                ]
+            xs.extend(p[0] for p in pts)
+            ys.extend(p[1] for p in pts)
+        return min(xs), min(ys), max(xs), max(ys)
+
     halls = []
     for isl in std_islands:
         if isl["hall"] not in halls:
@@ -408,14 +490,45 @@ def render_svg(page_meta, page_rect, islands):
     boxes = []
     for hi, hall in enumerate(halls):
         members = [i for i in std_islands if i["hall"] == hall]
+        perims = [i for i in islands if i.get("perimeter") and i["hall"] == hall]
         minx = min(min(b["x0"] for b in i["blocks"]) for i in members)
         maxx = max(max(b["x1"] for b in i["blocks"]) for i in members)
         miny = min(min(b["y0"] for b in i["blocks"]) for i in members)
         maxy = max(max(b["y1"] for b in i["blocks"]) for i in members)
-        boxes.append({"hall": hall, "x0": minx - 7, "x1": maxx + 7, "y0": miny - 30, "y1": maxy + 7, "tint": HALL_TINTS[hi % len(HALL_TINTS)]})
-    left = min(b["x0"] for b in boxes)
-    right = max(b["x1"] for b in boxes)
+        if perims:
+            std_miny = miny
+            for p in perims:
+                px0, py0, px1, py1 = perimeter_bounds(p)
+                minx, maxx = min(minx, px0), max(maxx, px1)
+                miny, maxy = min(miny, py0), max(maxy, py1)
+            boxes.append({
+                "hall": hall, "x0": minx - 7, "x1": maxx + 7, "y0": miny - 7, "y1": maxy + 7,
+                "title_y": std_miny - 7, "tint": HALL_TINTS[hi % len(HALL_TINTS)],
+            })
+        else:
+            boxes.append({
+                "hall": hall, "x0": minx - 7, "x1": maxx + 7, "y0": miny - 30, "y1": maxy + 7,
+                "title_y": miny - 8, "tint": HALL_TINTS[hi % len(HALL_TINTS)],
+            })
+    outer = None
+    if any(i.get("perimeter") and i["hall"] not in halls for i in islands):
+        allx0 = min(min(b["x0"] for b in i["blocks"]) for i in std_islands)
+        allx1 = max(max(b["x1"] for b in i["blocks"]) for i in std_islands)
+        ally0 = min(min(b["y0"] for b in i["blocks"]) for i in std_islands)
+        ally1 = max(max(b["y1"] for b in i["blocks"]) for i in std_islands)
+        for p in (i for i in islands if i.get("perimeter")):
+            px0, py0, px1, py1 = perimeter_bounds(p)
+            allx0, allx1 = min(allx0, px0), max(allx1, px1)
+            ally0, ally1 = min(ally0, py0), max(ally1, py1)
+        outer = {"x0": allx0 - 7, "x1": allx1 + 7, "y0": ally0 - 7, "y1": ally1 + 7}
+    all_boxes = boxes + ([outer] if outer else [])
+    left = min(b["x0"] for b in all_boxes)
+    right = max(b["x1"] for b in all_boxes)
     dx = (W - (right - left)) / 2 - left
+    top_box = min(b["y0"] for b in all_boxes)
+    bottom_box = max(b["y1"] for b in all_boxes)
+    dy = max(0.0, 84.0 - top_box)
+    assert bottom_box + dy <= H, (bottom_box, dy, H)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {f(W)} {f(H)}" width="{f(W)}" height="{f(H)}" class="c109-map" role="img" aria-label="C109 {escape(page_meta["title"])} 配置図">',
         "<defs><style>",
@@ -430,17 +543,23 @@ def render_svg(page_meta, page_rect, islands):
         f'<text class="c109-header-title" x="60" y="48" font-size="26">C109 配置図 / {escape(page_meta["title"])}</text>',
         '<text class="c109-header-sub" x="60" y="68" font-size="11">公式PDFの幾何情報から自動再構築（自前デザイン・配色/フォント/装飾は不使用）</text>',
     ]
-    if abs(dx) > 0.05:
-        parts.append(f'<g class="c109-map-content" transform="translate({f(dx)} 0)">')
+    if abs(dx) > 0.05 or abs(dy) > 0.05:
+        parts.append(f'<g class="c109-map-content" transform="translate({f(dx)} {f(dy)})">')
     else:
         parts.append('<g class="c109-map-content">')
+    if outer:
+        parts.append('<g class="c109-map-frame">')
+        parts.append(
+            f'<rect x="{f(outer["x0"])}" y="{f(outer["y0"])}" width="{f(outer["x1"] - outer["x0"])}" height="{f(outer["y1"] - outer["y0"])}" rx="8" fill="#fffdf9" stroke="#c9d3dd" stroke-width=".7"/>'
+        )
+        parts.append("</g>")
     # hall cards
     for box in boxes:
         hall, x0, y0, x1, y1, tint = box["hall"], box["x0"], box["y0"], box["x1"], box["y1"], box["tint"]
         parts.append(f'<g class="c109-hall" data-hall="{escape(hall)}">')
         parts.append(f'<rect x="{f(x0)}" y="{f(y0)}" width="{f(x1 - x0)}" height="{f(y1 - y0)}" rx="8" fill="{tint}" stroke="#c9d3dd" stroke-width=".7"/>')
         title_x = 140.0 if page_meta["name"] == "west12" and hall == "西1" else x0 + 11
-        parts.append(f'<text class="c109-hall-title" x="{f(title_x)}" y="{f(y0 + 22)}" font-size="21">{escape(hall)}</text>')
+        parts.append(f'<text class="c109-hall-title" x="{f(title_x)}" y="{f(box["title_y"])}" font-size="21">{escape(hall)}</text>')
         parts.append("</g>")
     # islands
     for isl in islands:
@@ -494,17 +613,22 @@ def render_svg(page_meta, page_rect, islands):
             nfs = min(cw * 0.62, rh * 0.78)
             nfs = max(3.2, nfs)
             gap = 0.22
-            for r in range(rb):
+            for r, row in enumerate(b["rows"]):
                 g = row_i + r
-                ytop = by0 + r * rh
-                for side in (0, 1):
-                    xleft = bx0 + side * cw
+                ry0, ry1 = row["y0"], row["y1"]
+                if row["wall"]:
+                    wx0, wx1 = row["wall"]
+                    slots = ((bx0, wx0), (wx1, bx1))
+                else:
+                    mid = bx0 + cw
+                    slots = ((bx0, mid), (mid, bx1))
+                for side, (sx0, sx1) in enumerate(slots):
                     num = (R + 1 + g) if side == 0 else (R - g)
                     cid = f'{prefix}-{label}-{num}'
-                    cy = ytop + rh / 2
-                    cx = xleft + cw / 2
+                    cy = ry0 + (ry1 - ry0) / 2
+                    cx = (sx0 + sx1) / 2
                     parts.append(
-                        f'<rect class="c109-cell" x="{f(xleft + gap / 2)}" y="{f(ytop + gap / 2)}" width="{f(cw - gap)}" height="{f(rh - gap)}" rx=".7" data-circle="{escape(cid)}" data-island="{escape(label)}" data-hall="{escape(hall)}"/>'
+                        f'<rect class="c109-cell" x="{f(sx0 + gap / 2)}" y="{f(ry0 + gap / 2)}" width="{f(sx1 - sx0 - gap)}" height="{f(ry1 - ry0 - gap)}" rx=".7" data-circle="{escape(cid)}" data-island="{escape(label)}" data-hall="{escape(hall)}"/>'
                     )
                     parts.append(
                         f'<text class="c109-num" x="{f(cx)}" y="{f(cy + nfs * 0.35)}" font-size="{f(nfs)}" pointer-events="none">{num}</text>'
