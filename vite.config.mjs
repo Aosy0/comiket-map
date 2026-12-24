@@ -7,9 +7,6 @@
  * 使い方: npm run dev
  * → http://localhost:5173
  *
- * ※ WebSocketチャットサーバー（ws-server.mjs）は別プロセスで起動すること:
- *   node ws-server.mjs（ws://localhost:3001）
- *
  * セキュリティ:
  * - GEMINI_API_KEY は .env からサーバー側（この設定）でのみ読み込む
  * - VITE_ プレフィックスなしのためクライアント（import.meta.env）には公開されない

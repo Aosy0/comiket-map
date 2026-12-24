@@ -12,7 +12,6 @@ const Storage = {
 		// 旧バージョン（C108固定）のキー - マイグレーション用
 		LEGACY_CIRCLES: 'C108_circles',
 		LEGACY_SETTINGS: 'C108_settings',
-		LEGACY_FRIENDS: 'C108_friends',
 		// 東7マップのサークル色データ
 		CIRCLE_COLORS: 'map_circle_colors_east7',
 	},
@@ -99,13 +98,6 @@ const Storage = {
 	},
 
 	/**
-	 * 現在イベント用の友達保存キー
-	 */
-	getFriendsKey() {
-		return `friends_${this.getCurrentEvent()}`;
-	},
-
-	/**
 	 * 旧データ（C108固定キー）をC107のキーへ移行（初回起動時のみ）
 	 * @returns {boolean} 旧データが存在し移行を実行した場合は true
 	 */
@@ -116,7 +108,6 @@ const Storage = {
 		const legacyPairs = [
 			[this.KEYS.LEGACY_CIRCLES, `circles_${this.LEGACY_EVENT_ID}`],
 			[this.KEYS.LEGACY_SETTINGS, `settings_${this.LEGACY_EVENT_ID}`],
-			[this.KEYS.LEGACY_FRIENDS, `friends_${this.LEGACY_EVENT_ID}`],
 		];
 		for (const [legacyKey, newKey] of legacyPairs) {
 			const legacyData = localStorage.getItem(legacyKey);
@@ -564,12 +555,11 @@ const Storage = {
 	},
 
 	/**
-	 * 全データを削除（現在イベントのサークル・設定・友達）
+	 * 全データを削除（現在イベントのサークル・設定）
 	 */
 	clearAll() {
 		localStorage.removeItem(this.getCirclesKey());
 		localStorage.removeItem(this.getSettingsKey());
-		localStorage.removeItem(this.getFriendsKey());
 		localStorage.removeItem(this.KEYS.CIRCLE_COLORS);
 	},
 };

@@ -1,15 +1,4 @@
 services:
-  chatapp:
-    image: comiketmap-chat:${IMAGE_TAG:?IMAGE_TAG is required}
-    container_name: comiketmap-chat
-    restart: unless-stopped
-    pull_policy: never
-    environment:
-      WS_PORT: 3001
-      WS_ORIGIN: "http://localhost:80,https://cmap.aosy.f5.si"
-    networks:
-      - shared-network
-
   comiketmap:
     image: comiketmap-web:${IMAGE_TAG:?IMAGE_TAG is required}
     container_name: comiketmap

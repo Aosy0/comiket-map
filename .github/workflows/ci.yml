@@ -32,7 +32,6 @@ jobs:
       - name: Build images
         run: |
           docker build --pull --build-arg BUILD_ID="${GITHUB_SHA}" -t comiketmap-web:ci .
-          docker build --pull -t comiketmap-chat:ci -f Dockerfile.chat .
 
   deploy:
     needs: build
@@ -62,7 +61,6 @@ jobs:
         run: |
           cd /home/aosy/Docker/comiketmap
           docker build --pull --build-arg BUILD_ID="${IMAGE_TAG}" -t "comiketmap-web:${IMAGE_TAG}" .
-          docker build --pull -t "comiketmap-chat:${IMAGE_TAG}" -f Dockerfile.chat .
 
       - name: Recreate containers
         run: |
