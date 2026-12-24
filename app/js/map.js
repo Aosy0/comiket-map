@@ -26,7 +26,7 @@ const MapViewer = {
 	circleColors: {}, // { '東7-A-1': '#fde047' } の色マップ
 	circleStorageKey: Storage.KEYS.CIRCLE_COLORS,
 	// サークルタップ色付けが有効な自作SVGマップ
-	circleEnabledMaps: ['east123', 'east7', 'west12'],
+	circleEnabledMaps: ['east123', 'east7', 'west12', 'south12'],
 	circlePalette: ['#fde047', '#86efac', '#93c5fd', '#fca5a5'], // 黄→緑→青→赤→解除
 	dragStartX: 0,
 	dragStartY: 0,
@@ -855,9 +855,11 @@ const MapViewer = {
 		if (next) {
 			this.circleColors[id] = next;
 			rect.style.fill = next;
+			rect.setAttribute('fill-opacity', '0.6');
 		} else {
 			delete this.circleColors[id];
-			rect.style.fill = 'transparent';
+			rect.style.fill = '';
+			rect.removeAttribute('fill-opacity');
 		}
 		this.saveCircleColors();
 	},
@@ -1024,7 +1026,8 @@ const MapViewer = {
 				rect.style.fill = color;
 				rect.setAttribute('fill-opacity', '0.6');
 			} else {
-				rect.style.fill = 'transparent';
+				rect.style.fill = '';
+				rect.removeAttribute('fill-opacity');
 			}
 			if (!rect._circleBound) {
 				rect.addEventListener('click', (e) => this.onCircleRectClick(e, rect));
