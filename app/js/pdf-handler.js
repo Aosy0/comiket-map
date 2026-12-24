@@ -16,7 +16,7 @@ const PDFHandler = {
 		if (typeof pdfjsLib !== 'undefined') {
 			this.pdfjsLib = pdfjsLib;
 			// ネットワークが無くても動くよう、同梱したワーカーを参照する
-			pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.js', window.location.href).href;
+			pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.js?v=__BUILD_ID__', window.location.href).href;
 			console.log('[PDFHandler] Initialized with PDF.js 3.x');
 			return true;
 		}

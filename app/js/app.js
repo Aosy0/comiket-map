@@ -179,7 +179,7 @@ const App = {
 				return;
 			}
 			navigator.serviceWorker
-				.register('/sw.js')
+				.register('/sw.js?v=__BUILD_ID__')
 				.then((reg) => {
 					console.log('Service Worker registered:', reg.scope);
 				})
@@ -468,7 +468,7 @@ const App = {
 		let systemInstruction = null;
 		const callGeminiAPI = async (prompt) => {
 			if (!systemInstruction) {
-				systemInstruction = await fetch('/system_instruction.txt').then((res) => res.text());
+				systemInstruction = await fetch('/system_instruction.txt?v=__BUILD_ID__').then((res) => res.text());
 			}
 			try {
 				const response = await fetch('/api/gemini', {

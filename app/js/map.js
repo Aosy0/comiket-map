@@ -53,7 +53,7 @@ const MapViewer = {
 		const base = this.maps[mapKey];
 		if (!base) return base;
 		const isDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-		return isDev ? `${base}?v=${Date.now()}` : base;
+		return isDev ? `${base}?v=${Date.now()}` : `${base}?v=__BUILD_ID__`;
 	},
 
 	// 現在表示中のマップキー

@@ -31,13 +31,9 @@
 
 ## 開発
 
-### Dockerで起動
+### ビルドとデプロイ
 
-リポジトリ直下で実行します。
-
-```bash
-docker compose up -d
-```
+DockerイメージはGitHub Actionsでビルドし、mainへマージすると本番環境へ反映されます。コードを変更しただけでは本番環境に反映されません。
 
 ### ローカル開発
 
@@ -73,6 +69,7 @@ prototypes/c109-map/        C109マップSVGの生成・検証
 templates/, docs/inkscape/  Inkscape用テンプレートと編集元
 tests/                      テスト
 compose.yaml                Docker Compose設定
+Dockerfile, Dockerfile.chat アプリ本体とチャットのイメージ定義
 ws-server.mjs               チャット用WebSocketサーバー
 .github/workflows/          CI・デプロイ
 ```
