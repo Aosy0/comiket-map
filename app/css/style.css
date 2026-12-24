@@ -28,7 +28,7 @@
   --shadow-modal: 0 18px 48px rgba(32, 33, 36, 0.22);
   --overlay-backdrop: rgba(32, 33, 36, 0.45);
   --focus-ring: 0 0 0 3px rgba(0, 117, 222, 0.18);
-  --map-bg: #e7e3da;
+  --map-bg: var(--bg);
   --area-east-bg: #dcecfa;
   --area-east-ink: #1c4a70;
   --area-west-bg: #ffe8d4;
@@ -83,7 +83,7 @@
   --shadow-modal: 0 18px 48px rgba(0, 0, 0, 0.6);
   --overlay-backdrop: rgba(0, 0, 0, 0.6);
   --focus-ring: 0 0 0 3px rgba(47, 143, 232, 0.35);
-  --map-bg: #111111;
+  --map-bg: var(--bg);
   --area-east-bg: #203247;
   --area-east-ink: #a8d2fa;
   --area-west-bg: #3a2b1c;
