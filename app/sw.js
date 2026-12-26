@@ -2,27 +2,28 @@
  * Service Worker - オフラインキャッシュ
  */
 
-const CACHE_NAME = 'circlemap-v72';
+const CACHE_NAME = 'circlemap-v77-__BUILD_ID__';
 const ASSETS_TO_CACHE = [
 	'/',
 	'/index.html',
-	'/css/style.css',
-	'/js/app.js',
-	'/js/storage.js',
-	'/js/map.js',
-	'/js/sync.js',
-	'/js/jsQR.js',
-	'/js/friends.js',
-	'/js/pdf-handler.js',
-	'/system_instruction.txt',
-	'/manifest.json',
-	'/icons/icon-192.png',
-	'/icons/icon-512.png',
-	'/maps/map_overview.svg',
-	'/maps/map_east123.svg',
-	'/maps/map_east7.svg',
-	'/maps/map_west12.svg',
-	'/maps/map_south12.svg',
+	'/css/style.css?v=__BUILD_ID__',
+	'/js/app.js?v=__BUILD_ID__',
+	'/js/storage.js?v=__BUILD_ID__',
+	'/js/map.js?v=__BUILD_ID__',
+	'/js/pdf-handler.js?v=__BUILD_ID__',
+	'/js/toast-info.js?v=__BUILD_ID__',
+	'/vendor/pdf.min.js?v=__BUILD_ID__',
+	'/vendor/pdf.worker.min.js?v=__BUILD_ID__',
+	'/system_instruction.txt?v=__BUILD_ID__',
+	'/manifest.json?v=__BUILD_ID__',
+	'/icons/icon-180.png?v=__BUILD_ID__',
+	'/icons/icon-192.png?v=__BUILD_ID__',
+	'/icons/icon-512.png?v=__BUILD_ID__',
+	'/maps/map_overview.svg?v=__BUILD_ID__',
+	'/maps/map_east123.svg?v=__BUILD_ID__',
+	'/maps/map_east7.svg?v=__BUILD_ID__',
+	'/maps/map_west12.svg?v=__BUILD_ID__',
+	'/maps/map_south12.svg?v=__BUILD_ID__',
 ];
 
 // インストール時にアセットをキャッシュ

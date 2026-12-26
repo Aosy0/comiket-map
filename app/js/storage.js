@@ -7,19 +7,19 @@ const Storage = {
 		// グローバル設定キー
 		EVENTS: 'app_events',
 		CURRENT_EVENT: 'app_current_event',
+		THEME: 'app_theme',
 		MIGRATED: 'app_migrated_v2',
 		// 旧バージョン（C108固定）のキー - マイグレーション用
 		LEGACY_CIRCLES: 'C108_circles',
 		LEGACY_SETTINGS: 'C108_settings',
-		LEGACY_FRIENDS: 'C108_friends',
 		// 東7マップのサークル色データ
 		CIRCLE_COLORS: 'map_circle_colors_east7',
 	},
 
 	// デフォルトの開催回一覧
-	DEFAULT_EVENTS: ['107', '108'],
+	DEFAULT_EVENTS: ['107', '108', '109'],
 	// 次回開催回（最新） - これより後の開催回は選択・追加できない
-	LATEST_EVENT: '108',
+	LATEST_EVENT: '109',
 	// 旧データの移行先開催回
 	LEGACY_EVENT_ID: '107',
 	// 旧IndexedDB名
@@ -35,9 +35,9 @@ const Storage = {
 			if (data) {
 				const events = JSON.parse(data);
 				if (Array.isArray(events) && events.length > 0) {
-					return events
-						.filter((id) => Number(id) <= Number(this.LATEST_EVENT))
-						.sort((a, b) => Number(b) - Number(a));
+					const normalized = events.filter((id) => Number(id) <= Number(this.LATEST_EVENT));
+					if (!normalized.includes(this.LATEST_EVENT)) normalized.push(this.LATEST_EVENT);
+					return normalized.sort((a, b) => Number(b) - Number(a));
 				}
 			}
 		} catch (e) {
@@ -98,13 +98,6 @@ const Storage = {
 	},
 
 	/**
-	 * 現在イベント用の友達保存キー
-	 */
-	getFriendsKey() {
-		return `friends_${this.getCurrentEvent()}`;
-	},
-
-	/**
 	 * 旧データ（C108固定キー）をC107のキーへ移行（初回起動時のみ）
 	 * @returns {boolean} 旧データが存在し移行を実行した場合は true
 	 */
@@ -115,7 +108,6 @@ const Storage = {
 		const legacyPairs = [
 			[this.KEYS.LEGACY_CIRCLES, `circles_${this.LEGACY_EVENT_ID}`],
 			[this.KEYS.LEGACY_SETTINGS, `settings_${this.LEGACY_EVENT_ID}`],
-			[this.KEYS.LEGACY_FRIENDS, `friends_${this.LEGACY_EVENT_ID}`],
 		];
 		for (const [legacyKey, newKey] of legacyPairs) {
 			const legacyData = localStorage.getItem(legacyKey);
@@ -536,12 +528,38 @@ const Storage = {
 	},
 
 	/**
-	 * 全データを削除（現在イベントのサークル・設定・友達）
+	 * テーマ設定を取得（未設定・不正値は自動）
+	 */
+	getTheme() {
+		try {
+			const theme = localStorage.getItem(this.KEYS.THEME);
+			if (theme === 'auto' || theme === 'light' || theme === 'dark') return theme;
+			return 'auto';
+		} catch (e) {
+			return 'auto';
+		}
+	},
+
+	/**
+	 * テーマ設定を保存（グローバル・イベント別設定には含めない）
+	 */
+	saveTheme(theme) {
+		if (theme !== 'auto' && theme !== 'light' && theme !== 'dark') return false;
+		try {
+			localStorage.setItem(this.KEYS.THEME, theme);
+			return true;
+		} catch (e) {
+			console.error('Failed to save theme:', e);
+			return false;
+		}
+	},
+
+	/**
+	 * 全データを削除（現在イベントのサークル・設定）
 	 */
 	clearAll() {
 		localStorage.removeItem(this.getCirclesKey());
 		localStorage.removeItem(this.getSettingsKey());
-		localStorage.removeItem(this.getFriendsKey());
 		localStorage.removeItem(this.KEYS.CIRCLE_COLORS);
 	},
 };

@@ -4,24 +4,47 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#1a73e8" />
+    <meta name="theme-color" id="themeColorMeta" content="#f6f5f4" />
     <meta
       name="description"
-      content="サークルマップ - オフライン対応"
+      content="コミックマーケットのサークル巡回リストとマップをオフラインで確認できるアプリ"
     />
     <title>サークルマップ</title>
-    <link rel="manifest" href="./manifest.json" />
-    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      (function () {
+        var preference = "auto";
+        try {
+          var saved = localStorage.getItem("app_theme");
+          if (saved === "light" || saved === "dark" || saved === "auto") {
+            preference = saved;
+          }
+        } catch (error) {}
+        var dark =
+          preference === "dark" ||
+          (preference !== "light" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        var meta = document.getElementById("themeColorMeta");
+        if (meta) {
+          meta.setAttribute("content", dark ? "#191919" : "#f6f5f4");
+        }
+      })();
+    </script>
+    <link rel="manifest" href="./manifest.json?v=__BUILD_ID__" />
+    <link rel="stylesheet" href="./css/style.css?v=__BUILD_ID__" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png?v=__BUILD_ID__" />
     <!-- PWA: iOS対応 -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="CircleMap" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png?v=__BUILD_ID__" />
   </head>
 
   <body>
@@ -134,6 +157,14 @@
           d="M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z" 
         />
       </symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24">
+        <path
+          d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
+        />
+      </symbol>
+      <symbol id="icon-compact" viewBox="0 0 24 24">
+        <path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h11v2H4v-2z" />
+      </symbol>
     </svg>
 
     <div id="app">
@@ -148,31 +179,31 @@
 
       <!-- タブナビゲーション -->
       <nav class="tab-nav">
-        <button class="tab-btn active" data-tab="list">
+        <button type="button" class="tab-btn active" data-tab="list">
           <svg class="icon">
             <use href="#icon-list" />
           </svg>
           <span class="tab-label">リスト</span>
         </button>
-        <button class="tab-btn" data-tab="map">
+        <button type="button" class="tab-btn" data-tab="map">
           <svg class="icon">
             <use href="#icon-map" />
           </svg>
           <span class="tab-label">マップ</span>
         </button>
-        <button class="tab-btn" data-tab="add">
+        <button type="button" class="tab-btn" data-tab="add">
           <svg class="icon">
             <use href="#icon-add" />
           </svg>
           <span class="tab-label">追加</span>
         </button>
-        <button class="tab-btn" data-tab="communication">
+        <button type="button" class="tab-btn" data-tab="communication">
           <svg class="icon">
             <use href="#icon-wifi" />
           </svg>
           <span class="tab-label">通信</span>
         </button>
-        <button class="tab-btn" data-tab="settings">
+        <button type="button" class="tab-btn" data-tab="settings">
           <svg class="icon">
             <use href="#icon-settings" />
           </svg>
@@ -191,27 +222,41 @@
         <section id="tab-list" class="tab-content active">
           <div class="filter-bar">
             <div class="day-filter">
-              <button class="filter-btn active" data-day="all">全て</button>
-              <button class="filter-btn" data-day="1">1日目</button>
-              <button class="filter-btn" data-day="2">2日目</button>
+              <button type="button" class="filter-btn active" data-day="all">すべて</button>
+              <button type="button" class="filter-btn" data-day="1">1日目</button>
+              <button type="button" class="filter-btn" data-day="2">2日目</button>
+              <button type="button" class="filter-btn" data-day="3">3日目</button>
             </div>
-            <div class="search-box">
-              <input
-                type="text"
-                id="searchInput"
-                placeholder="サークル名で検索..."
-              />
+            <div class="list-search-row">
+              <div class="search-box">
+                <input
+                  id="searchInput"
+                  type="search"
+                  aria-label="サークル名またはスペース番号で検索"
+                  placeholder="サークル名・スペース番号で検索"
+                />
+              </div>
+              <button
+                type="button"
+                id="compactToggleBtn"
+                class="compact-toggle-btn"
+                aria-pressed="false"
+                aria-label="コンパクト表示に切り替え"
+                title="コンパクト表示"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#icon-compact" /></svg>
+              </button>
             </div>
           </div>
           <div class="circle-list" id="circleList">
-            <p class="empty-message">サークルが登録されていません</p>
+            <p class="empty-message">登録されたサークルはありません</p>
           </div>
         </section>
 
         <!-- マップタブ -->
         <section id="tab-map" class="tab-content">
           <div class="map-controls">
-            <select id="mapSelect">
+            <select id="mapSelect" class="map-select" aria-label="表示するエリア">
               <option value="overview">全体図</option>
               <option value="east123" selected>東1-3ホール</option>
               <option value="east7">東7ホール</option>
@@ -219,19 +264,20 @@
               <option value="south12">南1-2ホール</option>
             </select>
             <div id="mapPageSelectWrapper" class="page-select-wrapper hidden">
-              <select id="mapPageSelect">
+              <select id="mapPageSelect" aria-label="表示するページ">
                 <!-- ページオプションはJSで動的に生成 -->
               </select>
             </div>
-            <button class="map-btn" id="mapReset">リセット</button>
+            <button type="button" class="map-btn" id="mapReset">リセット</button>
             <button
+              type="button"
               class="map-btn icon-btn danger hidden"
               id="mapDeleteBtn"
-              title="カスタムマップを削除"
+              aria-label="カスタムマップを削除"
             >
-              🗑️
+              <svg class="icon icon-sm"><use href="#icon-delete" /></svg>
             </button>
-            <button class="map-btn" id="mapCustomBtn" title="マップを追加/変更">
+            <button type="button" class="map-btn" id="mapCustomBtn" title="マップを追加または変更">
               追加
             </button>
           </div>
@@ -244,7 +290,7 @@
         <section id="tab-add" class="tab-content">
           <form id="addCircleForm" class="add-form">
             <div class="form-group">
-              <label for="circleName">サークル名 <span style="color: red">*</span></label>
+              <label for="circleName">サークル名 <span class="required-mark" aria-hidden="true">*</span></label>
               <input
                 type="text"
                 id="circleName"
@@ -253,7 +299,7 @@
               />
             </div>
             <div class="form-group">
-              <label for="spaceNumber">スペース番号 <span style="color: red">*</span></label>
+              <label for="spaceNumber">スペース番号 <span class="required-mark" aria-hidden="true">*</span></label>
               <input
                 type="text"
                 id="spaceNumber"
@@ -262,10 +308,11 @@
               />
             </div>
             <div class="form-group">
-              <label for="circleDay">日程 <span style="color: red">*</span></label>
+              <label for="circleDay">日程 <span class="required-mark" aria-hidden="true">*</span></label>
               <select id="circleDay" required>
-                <option value="1">1日目 (8/15)</option>
-                <option value="2">2日目 (8/16)</option>
+                <option value="1">1日目</option>
+                <option value="2">2日目</option>
+                <option value="3">3日目</option>
               </select>
             </div>
             <div class="form-group">
@@ -287,9 +334,9 @@
             <div class="form-group">
               <label for="circlePriority">優先度</label>
               <select id="circlePriority">
-                <option value="high">🔴 高</option>
-                <option value="medium" selected>🟡 中</option>
-                <option value="low">🟢 低</option>
+                <option value="high">高</option>
+                <option value="medium" selected>中</option>
+                <option value="low">低</option>
               </select>
             </div>
             <button type="submit" class="submit-btn">サークルを追加</button>
@@ -298,86 +345,16 @@
 
         <!-- 通信タブ -->
         <section id="tab-communication" class="tab-content">
-          <!-- 友達一覧 -->
-          <div id="friendsListView">
-            <button class="ai-button" id="open-aichat">
-              <svg class="icon brain-icon"><use href="#icon-brain" /></svg>
-              &nbsp;AIにチャットで質問
-            </button>
-            <div class="friends-actions">
-              <button id="scanQRBtn" class="friends-action-btn">
-                <svg class="icon icon-sm"><use href="#icon-qr" /></svg>
-                QRコードをスキャン
-              </button>
-              <button id="shareListBtn" class="friends-action-btn">
-                <svg class="icon icon-sm"><use href="#icon-upload" /></svg>
-                自分のリストを共有
-              </button>
-            </div>
-            <div id="friendsList">
-              <p class="empty-message">友達がまだ登録されていません</p>
-            </div>
-          </div>
-
-          <!-- 友達詳細 -->
-          <div id="friendDetailView" class="hidden">
-            <div class="friend-detail-header">
-              <button id="backToFriendsList" class="friend-back-btn">
-                <svg class="icon"><use href="#icon-back" /></svg>
-                友達一覧
-              </button>
-              <span id="friendDetailName" class="friend-detail-title"></span>
-              <button id="openChatBtn" class="friend-chat-btn hidden" title="チャット">
-                <svg class="icon"><use href="#icon-send" /></svg>
-              </button>
-            </div>
-            <div id="friendChatSection" class="friend-chat-section hidden">
-              <button id="openChatBtn2" class="friend-chat-open-btn">
-                <svg class="icon icon-sm"><use href="#icon-send" /></svg>
-                チャットを開く
-              </button>
-            </div>
-            <div id="friendCircleList" class="circle-list">
-              <p class="empty-message">サークルがありません</p>
-            </div>
-          </div>
-
-          <!-- チャットビュー -->
-          <div id="chatView" class="chat-view hidden">
-            <div class="chat-header">
-              <button id="chatBackBtn" class="chat-back-btn">
-                <svg class="icon"><use href="#icon-back" /></svg>
-              </button>
-              <div class="chat-header-info">
-                <span id="chatViewName" class="chat-header-name"></span>
-                <span id="chatStatus" class="chat-header-status">接続中...</span>
-              </div>
-            </div>
-            <div id="chatMessages" class="chat-messages">
-              <p class="chat-empty">メッセージはまだありません</p>
-            </div>
-            <div class="chat-input-area">
-              <textarea id="chatInput" class="chat-input" rows="1" placeholder="メッセージを入力..."></textarea>
-              <button id="chatSendBtn" class="chat-send-btn">
-                <svg class="icon"><use href="#icon-send" /></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- QRスキャン用隠しファイル入力 -->
-          <input
-            type="file"
-            id="qrScanInput"
-            accept="image/*"
-            capture="environment"
-            class="hidden"
-          />
+          <button type="button" class="ai-button" id="open-aichat">
+            <svg class="icon brain-icon"><use href="#icon-brain" /></svg>
+            AIにチャットで質問
+          </button>
         </section>
 
         <!-- AIチャット -->
         <div class="aichat" id="aichat">
           <div class="aichat-header">
-            <button class="aichat-header-backbutton" id="close-aichat">
+            <button type="button" class="aichat-header-backbutton" id="close-aichat" aria-label="通信タブに戻る">
               <svg class="icon icon-back">
                 <use href="#icon-back" />
               </svg>
@@ -391,11 +368,10 @@
           </div>
           <div class="aichat-footer">
             <div class="aichat-form-container">
-              <input id="aichat-form" class="aichat-form" placeholder="今回の参加サークル数を教えて" />
+              <input id="aichat-form" class="aichat-form" aria-label="AIへの質問" placeholder="今回の参加サークル数を教えて" />
             </div>
-            <div style="width: 100%;"></div>
             <div class="aichat-submitbutton-container">
-              <button id="aichat-submitbutton" class="aichat-submitbutton">
+              <button type="button" id="aichat-submitbutton" class="aichat-submitbutton" aria-label="送信">
                 <svg class="icon">
                   <use href="#icon-send" />
                 </svg>
@@ -406,311 +382,221 @@
 
         <!-- 設定タブ -->
         <section id="tab-settings" class="tab-content">
-          <div class="settings-section">
-            <h2>開催回の管理</h2>
-            <p class="sync-description">
-              サークル・設定・友達・マップは開催回ごとに分離して保存されます
-            </p>
-            <div class="event-management-list" id="eventManagementList">
-              <!-- JSで動的に生成 -->
-            </div>
-            <div class="event-add-row">
-              <input
-                type="number"
-                id="eventAddInput"
-                placeholder="開催回を追加（例: 106）"
-                min="100"
-                inputmode="numeric"
-              />
-              <button class="settings-btn" id="eventAddBtn">追加</button>
-            </div>
-          </div>
-          <div class="settings-section">
-            <h2>データ管理</h2>
-            <div class="settings-buttons">
-              <button class="settings-btn" id="exportData">
-                <svg class="icon icon-sm">
-                  <use href="#icon-upload" />
-                </svg>
-                エクスポート (JSON)
-              </button>
-              <button class="settings-btn" id="importData">
-                <svg class="icon icon-sm">
-                  <use href="#icon-download" />
-                </svg>
-                インポート
-              </button>
-              <input
-                type="file"
-                id="importFile"
-                accept=".json"
-                class="hidden"
-              />
-            </div>
-          </div>
-          <div class="settings-section">
-            <h2>デ ータ同期</h2>
-            <p class="sync-description">
-              PC・スマホ間でサークルデータを共有できます
-            </p>
-            <div class="settings-buttons">
-              <button class="settings-btn" id="shareQR">
-                <svg class="icon icon-sm">
-                  <use href="#icon-qr" />
-                </svg>
-                QRコードで共有
-              </button>
-              <button class="settings-btn" id="shareURL">
-                <svg class="icon icon-sm">
-                  <use href="#icon-link" />
-                </svg>
-                URLで共有
-              </button>
-              <button class="settings-btn" id="shareCode">
-                <svg class="icon icon-sm">
-                  <use href="#icon-code" />
-                </svg>
-                コードで共有
-              </button>
-              <button class="settings-btn" id="importCode">
-                <svg class="icon icon-sm">
-                  <use href="#icon-download" />
-                </svg>
-                コードを読み込み
-              </button>
-            </div>
-          </div>
-          <div class="settings-section">
-            <h2>マップ管理</h2>
-            <p class="sync-description">
-              カスタムマップを削除してデフォルトに戻せます
-            </p>
-            <div class="map-management-list" id="mapManagementList">
-              <!-- JSで動的に生成 -->
-            </div>
-            <div class="map-reset-all">
-              <button class="settings-btn danger" id="resetAllMaps">
-                <svg class="icon icon-sm">
-                  <use href="#icon-delete" />
-                </svg>
-                すべてのマップデータをリセット
-              </button>
-              <p class="reset-hint">
-                マップが正しく表示されない場合はこちらをお試しください
-              </p>
-            </div>
-          </div>
-          <div class="settings-section">
-            <h2>データ削除</h2>
-            <button class="settings-btn danger" id="clearData">
-              <svg class="icon icon-sm">
-                <use href="#icon-delete" />
-              </svg>
-              全データを削除
-            </button>
-          </div>
-          <div class="settings-section">
-            <h2>表示設定</h2>
-            <div class="toggle-row">
-              <span class="toggle-label">コンパクトモード</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="compactToggleBtn" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <p class="update-hint">1画面に多くのカードを表示します</p>
-          </div>
-          <div class="settings-section">
-            <h2>アプリ情報</h2>
-            <p class="app-info">サークルマップ v0.8.9</p>
-            <p class="app-info">オフライン対応PWAアプリ</p>
-            <p class="app-info" id="cacheStatus">キャッシュ状態: 確認中...</p>
-            <button class="settings-btn" id="forceUpdate">
-              <svg class="icon icon-sm">
-                <use href="#icon-download" />
-              </svg>
-              アプリを最新版に更新
-            </button>
-            <p class="update-hint">新機能・修正が反映されない場合はこちら</p>
+          <div class="settings-panel">
+            <h2 class="settings-title">設定</h2>
+
+            <section class="settings-group">
+              <h3 class="settings-gtitle">表示</h3>
+              <div class="settings-card settings-theme-card">
+                <div class="settings-theme-head">
+                  <span class="settings-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6"/></svg></span>
+                  <span class="settings-theme-label">テーマ</span>
+                </div>
+                <div class="settings-theme-grid" role="group" aria-label="テーマ">
+                  <button type="button" class="settings-choice is-selected" data-theme-choice="auto" aria-pressed="true">
+                    <span class="settings-thumb" aria-hidden="true">
+                      <span class="settings-pane settings-pane-light">
+                        <span class="settings-pane-bar"></span>
+                        <span class="settings-pane-card"></span>
+                        <span class="settings-pane-line"></span>
+                      </span>
+                      <span class="settings-pane settings-pane-dark">
+                        <span class="settings-pane-bar"></span>
+                        <span class="settings-pane-card"></span>
+                        <span class="settings-pane-line"></span>
+                      </span>
+                    </span>
+                    <span class="settings-choice-caption">
+                      <span class="settings-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.4 8.4l3.1 3.1 6.1-6.6"/></svg></span>
+                      <span>自動</span>
+                    </span>
+                  </button>
+                  <button type="button" class="settings-choice" data-theme-choice="light" aria-pressed="false">
+                    <span class="settings-thumb" aria-hidden="true">
+                      <span class="settings-pane settings-pane-light">
+                        <span class="settings-pane-bar"></span>
+                        <span class="settings-pane-card"></span>
+                        <span class="settings-pane-line"></span>
+                      </span>
+                    </span>
+                    <span class="settings-choice-caption">
+                      <span class="settings-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.4 8.4l3.1 3.1 6.1-6.6"/></svg></span>
+                      <span>ライト</span>
+                    </span>
+                  </button>
+                  <button type="button" class="settings-choice" data-theme-choice="dark" aria-pressed="false">
+                    <span class="settings-thumb" aria-hidden="true">
+                      <span class="settings-pane settings-pane-dark">
+                        <span class="settings-pane-bar"></span>
+                        <span class="settings-pane-card"></span>
+                        <span class="settings-pane-line"></span>
+                      </span>
+                    </span>
+                    <span class="settings-choice-caption">
+                      <span class="settings-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.4 8.4l3.1 3.1 6.1-6.6"/></svg></span>
+                      <span>ダーク</span>
+                    </span>
+                  </button>
+                </div>
+                <p class="settings-hint" id="themeHint">端末の明暗に合わせて自動で切り替えます</p>
+              </div>
+            </section>
+
+            <section class="settings-group">
+              <h3 class="settings-gtitle">データ</h3>
+              <div class="settings-card">
+                <button type="button" class="settings-row settings-btn" id="exportData">
+                  <span class="settings-icon settings-icon-gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.5V15M7.8 11 12 15.2 16.2 11M5 19.5h14"/></svg></span>
+                  <span class="settings-main"><span class="settings-label">エクスポート (JSON)</span></span>
+                  <span class="settings-aside"><span class="settings-chev" aria-hidden="true"></span></span>
+                </button>
+                <button type="button" class="settings-row settings-btn" id="importData">
+                  <span class="settings-icon settings-icon-gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15.5V5M7.8 9.2 12 5l4.2 4.2M5 19.5h14"/></svg></span>
+                  <span class="settings-main"><span class="settings-label">インポート</span></span>
+                  <span class="settings-aside"><span class="settings-chev" aria-hidden="true"></span></span>
+                </button>
+              </div>
+              <input type="file" id="importFile" accept=".json" class="hidden" />
+            </section>
+
+            <section class="settings-group">
+              <h3 class="settings-gtitle">マップ</h3>
+              <div class="settings-card">
+                <div id="mapManagementList" class="settings-map-list"></div>
+                <button type="button" class="settings-row settings-btn" id="resetAllMaps">
+                  <span class="settings-icon settings-icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 4.5v5h5"/><path d="M5.4 14.2a7.5 7.5 0 1 0 .9-8.6L4.5 9.5"/></svg></span>
+                  <span class="settings-main"><span class="settings-label">すべてのマップデータをリセット</span></span>
+                  <span class="settings-aside"><span class="settings-chev" aria-hidden="true"></span></span>
+                </button>
+              </div>
+            </section>
+
+            <section class="settings-group">
+              <h3 class="settings-gtitle">アプリ情報</h3>
+              <div class="settings-card settings-appcard">
+                <div class="settings-app-head">
+                  <span class="settings-app-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2.5 4.5 6 3l4 1.5L13.5 3v8.5L10 13l-4-1.5L2.5 13z"/><path d="M6 3v8.5M10 4.5V13"/></svg></span>
+                  <div class="settings-app-text">
+                    <p class="settings-app-name">サークルマップ v0.10.0</p>
+                    <p class="settings-app-sub">オフライン対応PWAアプリ</p>
+                  </div>
+                </div>
+                <p class="settings-cache"><span class="settings-dot" aria-hidden="true"></span><span id="cacheStatus">キャッシュ状態: 確認中...</span></p>
+                <div class="settings-app-actions">
+                  <button type="button" class="settings-btn-block settings-btn-secondary" id="forceUpdate"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.5 8a4.5 4.5 0 1 1-1.4-3.3"/><path d="M12.5 2.5v2.8h-2.8"/></svg><span>アプリを最新版に更新</span></button>
+                  <div id="installSection">
+                    <button type="button" class="settings-btn-block settings-btn-primary" id="installPwaBtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="11" height="11" rx="3"/><path d="M8 5.2v5.6M5.2 8h5.6"/></svg><span>ホーム画面に追加</span></button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-group">
+              <h3 class="settings-gtitle">危険な操作</h3>
+              <div class="settings-card">
+                <button type="button" class="settings-row settings-btn" id="clearData">
+                  <span class="settings-icon settings-icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.3a1.8 1.8 0 0 0 1.8 1.7h5.6a1.8 1.8 0 0 0 1.8-1.7L17.5 7M10 11v5.5M14 11v5.5"/></svg></span>
+                  <span class="settings-main"><span class="settings-label settings-label-danger">全データを削除</span></span>
+                  <span class="settings-aside"><span class="settings-chev settings-chev-danger" aria-hidden="true"></span></span>
+                </button>
+              </div>
+            </section>
           </div>
         </section>
       </main>
     </div>
 
     <!-- 編集モーダル -->
-    <div id="editModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <div>サークル編集</div>
-          <button class="modal-close" id="closeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <form id="editCircleForm" class="add-form">
-            <input type="hidden" id="editCircleId" />
-            <div class="form-group">
-              <label for="editCircleName">サークル名 <span style="color: red">*</span></label>
-              <input type="text" id="editCircleName" required />
-            </div>
-            <div class="form-group">
-              <label for="editSpaceNumber">スペース番号 <span style="color: red">*</span></label>
-              <input type="text" id="editSpaceNumber" required />
-            </div>
-            <div class="form-group">
-              <label for="editCircleDay">日程 <span style="color: red">*</span></label>
-              <select id="editCircleDay" required>
-                <option value="1">1日目 (8/15)</option>
-                <option value="2">2日目 (8/16)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="editCircleGenre">ジャンル</label>
-              <input type="text" id="editCircleGenre" />
-            </div>
-            <div class="form-group">
-              <label for="editCircleMemo">メモ</label>
-              <textarea id="editCircleMemo" rows="3"></textarea>
-            </div>
-            <div class="form-group">
-              <label for="editCirclePriority">優先度</label>
-              <select id="editCirclePriority">
-                <option value="high">🔴 高</option>
-                <option value="medium">🟡 中</option>
-                <option value="low">🟢 低</option>
-              </select>
-            </div>
-            <div class="modal-buttons">
-              <button type="submit" class="submit-btn">保存</button>
-              <button type="button" class="delete-btn" id="deleteCircle">
-                <svg class="icon icon-sm">
-                  <use href="#icon-delete" />
-                </svg>
-                削除
-              </button>
-            </div>
-          </form>
-        </div>
+    <dialog id="editModal" class="modal" aria-labelledby="editModalTitle" closedby="any">
+      <div class="modal-header">
+        <h2 id="editModalTitle">サークル編集</h2>
+        <button type="button" class="modal-close" id="closeModal" aria-label="閉じる">
+          <svg class="icon icon-sm"><use href="#icon-close" /></svg>
+        </button>
       </div>
-    </div>
-
-    <!-- 同期モーダル（QRコード） -->
-    <div id="syncQRModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>QRコードで共有</h2>
-          <button class="modal-close" id="closeSyncQRModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="sync-info" id="syncInfo"></p>
-          <div class="qr-container">
-            <img id="qrImage" src="" alt="QRコード" class="qr-image" />
+      <div class="modal-body">
+        <form id="editCircleForm" class="add-form">
+          <input type="hidden" id="editCircleId" />
+          <div class="form-group">
+            <label for="editCircleName">サークル名 <span class="required-mark" aria-hidden="true">*</span></label>
+            <input type="text" id="editCircleName" required />
           </div>
-          <p class="sync-hint">
-            スマホでこのQRコードを読み取ってアクセスしてください
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 同期モーダル（URL） -->
-    <div id="syncURLModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>URLで共有</h2>
-          <button class="modal-close" id="closeSyncURLModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="sync-info" id="syncURLInfo"></p>
-          <div class="code-container">
-            <input type="text" id="shareURLText" readonly class="share-url" />
+          <div class="form-group">
+            <label for="editSpaceNumber">スペース番号 <span class="required-mark" aria-hidden="true">*</span></label>
+            <input type="text" id="editSpaceNumber" required />
           </div>
-          <button class="submit-btn" id="copyURL">URLをコピー</button>
-          <p class="sync-hint">
-            このURLをブックマークするか、他のデバイスで開いてください
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 同期モーダル（コード） -->
-    <div id="syncCodeModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>コードで共有</h2>
-          <button class="modal-close" id="closeSyncCodeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="sync-info" id="syncCodeInfo"></p>
-          <div class="code-container">
-            <textarea id="shareCodeText" readonly class="share-code"></textarea>
+          <div class="form-group">
+            <label for="editCircleDay">日程 <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="editCircleDay" required>
+              <option value="1">1日目</option>
+              <option value="2">2日目</option>
+              <option value="3">3日目</option>
+            </select>
           </div>
-          <button class="submit-btn" id="copyCode">コードをコピー</button>
-          <p class="sync-hint">
-            このコードを他のデバイスで「コードを読み込み」から入力してください
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- コード読み込みモーダル -->
-    <div id="importCodeModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>コードを読み込み</h2>
-          <button class="modal-close" id="closeImportCodeModal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="sync-info">共有コードまたはURLを入力してください</p>
-          <div class="code-container">
-            <textarea
-              id="importCodeText"
-              placeholder="コードまたはURLを貼り付け..."
-              class="share-code"
-            ></textarea>
+          <div class="form-group">
+            <label for="editCircleGenre">ジャンル</label>
+            <input type="text" id="editCircleGenre" />
           </div>
-          <button class="submit-btn" id="executeImport">読み込む</button>
-          <p class="sync-hint">
-            「QRコードで共有」や「コードで共有」で生成されたデータを読み込めます
-          </p>
-        </div>
+          <div class="form-group">
+            <label for="editCircleMemo">メモ</label>
+            <textarea id="editCircleMemo" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="editCirclePriority">優先度</label>
+            <select id="editCirclePriority">
+              <option value="high">高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div class="modal-buttons">
+            <button type="submit" class="submit-btn">保存</button>
+            <button type="button" class="delete-btn" id="deleteCircle">
+              <svg class="icon icon-sm"><use href="#icon-delete" /></svg>
+              削除
+            </button>
+          </div>
+        </form>
       </div>
-    </div>
+    </dialog>
 
     <!-- マップ設定モーダル -->
-    <div id="mapModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>マップ画像設定</h3>
-          <button class="close-modal-btn" id="mapModalCloseBtn">×</button>
-        </div>
-        <div class="modal-body">
-          <p class="modal-desc">
-            現在表示中のエリア（<span id="currentAreaName">エリア</span
-            >）の画像をカスタム画像に変更できます。
-          </p>
+    <dialog id="mapModal" class="modal" aria-labelledby="mapModalTitle" closedby="any">
+      <div class="modal-header">
+        <h2 id="mapModalTitle">マップ画像設定</h2>
+        <button type="button" class="modal-close" id="mapModalCloseBtn" aria-label="閉じる">
+          <svg class="icon icon-sm"><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          現在表示中のエリア（<span id="currentAreaName">エリア</span
+          >）の画像をカスタム画像に変更できます。
+        </p>
 
           <div class="official-info-box">
-            <p><strong>📋 簡単2ステップ</strong></p>
+            <p><strong>簡単2ステップ</strong></p>
             <div class="step-guide">
               <div class="step">
-                <span class="step-num">①</span>
+                <span class="step-num">1</span>
                 <span>下のリンクから公式マップをダウンロード</span>
               </div>
               <a
-                href="https://www.comiket.co.jp/info-a/C108/C108CtlgMap.html"
+                href="https://www.comiket.co.jp/info-a/C109/C109CtlgMap.html"
                 target="_blank"
                 rel="noopener"
                 class="official-link"
-                >C108 公式カタログ・マップ 🔗</a
+                >C109 公式カタログ・マップ</a
               >
               <div class="step">
-                <span class="step-num">②</span>
+                <span class="step-num">2</span>
                 <span>ダウンロードした画像を下にドロップ or 選択</span>
               </div>
             </div>
           </div>
 
           <div class="file-upload-section">
-            <p class="drop-hint">📁 ここに画像またはPDFをドロップ</p>
+            <p class="drop-hint">ここに画像またはPDFをドロップ</p>
             <p class="drop-hint-sub">または</p>
             <label for="mapFileInput" class="file-upload-btn">
               ファイルを選択
@@ -720,15 +606,15 @@
               id="mapFileInput"
               accept="image/*,application/pdf"
             />
-            <p class="drop-hint-sub">💡 Ctrl+V で貼り付けも可能（画像のみ）</p>
+            <p class="drop-hint-sub">Ctrl+V で貼り付けも可能（画像のみ）</p>
             <p class="drop-hint-sub">
-              📄 PDFは全ページを一括で各エリアに割り当てます
+              PDFは全ページを一括で各エリアに割り当てます
             </p>
             <p id="fileNameDisplay" class="file-name">未選択</p>
 
             <!-- PDF一括インポート設定 -->
             <div id="pdfBulkImport" class="pdf-bulk-import hidden">
-              <p class="pdf-bulk-title">📄 PDFページの割り当て</p>
+              <p class="pdf-bulk-title">PDFページの割り当て</p>
               <div class="pdf-bulk-info">
                 公式マップPDF検出時は自動設定されます
               </div>
@@ -740,7 +626,7 @@
                   id="saveToCurrentAreaBtn"
                   class="btn-secondary"
                 >
-                  📌 現在のエリア（<span id="currentAreaNameInPdf"></span
+                  現在のエリア（<span id="currentAreaNameInPdf"></span
                   >）に全ページを保存
                 </button>
                 <p class="option-hint">
@@ -765,72 +651,29 @@
             <p>プレビュー:</p>
             <img id="uploadPreview" src="" alt="プレビュー" />
           </div>
-        </div>
-        <div class="modal-footer">
-          <button id="resetMapImageBtn" class="btn-danger-outline">
-            デフォルトに戻す
-          </button>
-          <button id="saveMapImageBtn" class="btn-primary" disabled>
-            適用する
-          </button>
-        </div>
       </div>
-    </div>
-
-    <!-- カメラスキャンビュー -->
-    <div id="cameraView" class="camera-view hidden">
-      <video id="cameraVideo" autoplay playsinline muted></video>
-      <canvas id="cameraCanvas" class="camera-canvas-hidden"></canvas>
-      <div class="camera-overlay">
-        <div class="camera-viewfinder-box"></div>
-        <div class="camera-header">
-          <span class="camera-title">QRコードスキャン</span>
-          <button id="cameraCloseBtn" class="camera-close-btn">✕</button>
-        </div>
-        <div class="camera-footer">
-          <div id="cameraStatus" class="camera-status"></div>
-          <button id="cameraGalleryBtn" class="camera-gallery-btn">
-            <svg class="icon icon-sm"><use href="#icon-download" /></svg>
-            画像から選択
-          </button>
-        </div>
+      <div class="modal-footer">
+        <button type="button" id="resetMapImageBtn" class="btn-danger-outline">
+          デフォルトに戻す
+        </button>
+        <button type="button" id="saveMapImageBtn" class="btn-primary" disabled>
+          適用する
+        </button>
       </div>
-    </div>
-
-    <!-- リスト共有モーダル -->
-    <div id="shareModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>自分のリストを共有</h2>
-          <button class="modal-close" id="closeShareModal">&times;</button>
-        </div>
-        <div class="modal-body" style="text-align:center;padding:24px;">
-          <div class="qr-container">
-            <img id="shareQRImage" src="" alt="QRコード" class="qr-image" />
-          </div>
-          <p id="shareExpiryInfo" class="sync-info" style="margin-top:12px;"></p>
-          <p id="shareCountdown" class="sync-info" style="margin-top:4px;font-size:1.2em;font-weight:bold;"></p>
-          <p class="sync-hint">相手にこのQRコードを見せてスキャンしてもらってください</p>
-        </div>
-      </div>
-    </div>
+    </dialog>
 
     <!-- トースト通知 -->
     <!-- <div id="toast" class="hidden" style="width: 100%; height: 100px"></div> -->
-    <div class="toast-container position-fixed end-0 p-3" style="bottom: 57.8px;">
-      <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">        
-      </div>
+    <div class="toast-container">
+      <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
     </div>
 
-    <!-- PDF.js for PDF rendering (legacy build for better compatibility) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="./js/pdf-handler.js"></script>
-    <script src="./js/storage.js"></script>
-    <script src="./js/map.js"></script>
-    <script src="./js/sync.js"></script>
-<script src="./js/jsQR.js"></script>
-<script src="./js/friends.js"></script>
-    <script src="js/toast-info.js"></script>
-    <script src="./js/app.js"></script>
+    <!-- PDF.js（オフラインでもPDFを読み込めるよう同梱版を読み込む） -->
+    <script src="./vendor/pdf.min.js?v=__BUILD_ID__"></script>
+    <script src="./js/pdf-handler.js?v=__BUILD_ID__"></script>
+    <script src="./js/storage.js?v=__BUILD_ID__"></script>
+    <script src="./js/map.js?v=__BUILD_ID__"></script>
+    <script src="./js/toast-info.js?v=__BUILD_ID__"></script>
+    <script src="./js/app.js?v=__BUILD_ID__"></script>
   </body>
 </html>

@@ -24,9 +24,21 @@ jobs:
         continue-on-error: true
         run: npx biome check .
 
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build images
+        run: |
+          docker build --pull --build-arg BUILD_ID="${GITHUB_SHA}" -t comiketmap-web:ci .
+
   deploy:
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: self-hosted
+    env:
+      IMAGE_TAG: ${{ github.sha }}
     steps:
       - name: Update code from Git
         run: |
@@ -45,11 +57,15 @@ jobs:
             echo "✅ compose.yaml exists"
           fi
 
-      - name: Rebuild containers
+      - name: Build images
         run: |
           cd /home/aosy/Docker/comiketmap
-          docker compose down
-          docker compose up -d
+          docker build --pull --build-arg BUILD_ID="${IMAGE_TAG}" -t "comiketmap-web:${IMAGE_TAG}" .
+
+      - name: Recreate containers
+        run: |
+          cd /home/aosy/Docker/comiketmap
+          docker compose up -d --force-recreate --remove-orphans
 
       - name: Show status
         run: |

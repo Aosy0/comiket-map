@@ -2,10 +2,27 @@
  * サークルマップ - メインアプリケーション
  */
 
+/** ネイティブの dialog を開く（古いブラウザは open 属性で代替） */
+function openDialog(modalOrId) {
+	const dialog = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
+	if (!dialog || dialog.open) return;
+	if (typeof dialog.showModal === 'function') dialog.showModal();
+	else dialog.setAttribute('open', '');
+}
+
+/** ネイティブの dialog を閉じる */
+function closeDialog(modalOrId) {
+	const dialog = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
+	if (!dialog || !dialog.open) return;
+	if (typeof dialog.close === 'function') dialog.close();
+	else dialog.removeAttribute('open');
+}
+
 const App = {
 	currentDay: 'all',
 	searchTerm: '',
 	compactMode: false,
+	themePreference: 'auto',
 
 	// ドラッグ並び替え用
 	isDraggingReorder: false,
@@ -40,21 +57,18 @@ const App = {
 		// 設定を読み込み
 		this.loadSettings();
 
+		// テーマを適用（グローバル設定）
+		this.initTheme();
+
 		this.bindEvents();
 		this.renderCircleList();
-		this.renderEventManagement();
 		this.updateOnlineStatus();
 		this.registerServiceWorker();
+		this.initInstallPrompt();
 		this.checkCacheStatus();
 
 		// マップ初期化
 		MapViewer.init();
-
-		// 友達管理初期化
-		Friends.init();
-
-		// URLハッシュからのデータ読み込み
-		this.loadFromURLHash();
 
 		console.log('サークルマップ - 初期化完了');
 	},
@@ -68,39 +82,80 @@ const App = {
 	},
 
 	/**
+	 * テーマを初期化（自動・ライト・ダーク）
+	 */
+	initTheme() {
+		this.themePreference = typeof Storage.getTheme === 'function' ? Storage.getTheme() : 'auto';
+
+		document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				this.themePreference = btn.dataset.themeChoice;
+				if (typeof Storage.saveTheme === 'function') Storage.saveTheme(this.themePreference);
+				this.applyTheme();
+			});
+		});
+
+		this.themeMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+		if (this.themeMediaQuery) {
+			const onChange = () => {
+				if (this.themePreference === 'auto') this.applyTheme();
+			};
+			if (typeof this.themeMediaQuery.addEventListener === 'function') {
+				this.themeMediaQuery.addEventListener('change', onChange);
+			} else if (typeof this.themeMediaQuery.addListener === 'function') {
+				this.themeMediaQuery.addListener(onChange);
+			}
+		}
+
+		this.applyTheme();
+	},
+
+	/**
+	 * テーマをDOMへ適用
+	 */
+	applyTheme() {
+		const dark =
+			this.themePreference === 'dark' ||
+			(this.themePreference !== 'light' && this.themeMediaQuery && this.themeMediaQuery.matches);
+		document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+		const meta = document.getElementById('themeColorMeta');
+		if (meta) meta.setAttribute('content', dark ? '#191919' : '#f6f5f4');
+
+		const hints = {
+			auto: '端末の明暗に合わせて自動で切り替えます',
+			light: 'ライトテーマで表示します',
+			dark: 'ダークテーマで表示します',
+		};
+		document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+			const selected = btn.dataset.themeChoice === this.themePreference;
+			btn.classList.toggle('is-selected', selected);
+			btn.setAttribute('aria-pressed', String(selected));
+		});
+		const hint = document.getElementById('themeHint');
+		if (hint) hint.textContent = hints[this.themePreference] || hints.auto;
+	},
+
+	/**
 	 * コンパクトモードを切り替え
 	 */
 	toggleCompactMode(enabled) {
 		this.compactMode = enabled;
 		Storage.saveSettings({ compactMode: enabled });
 		this.renderCircleList();
-
-		// ボタンの見た目を更新
-		// const compactToggleBtn = document.getElementById('compactToggleBtn');
-		// if (compactToggleBtn) {
-		// 	this.updateCompactToggleButton(compactToggleBtn);
-		// }
 	},
 
 	/**
 	 * コンパクトモード切り替えボタンの見た目を更新
 	 */
-	// updateCompactToggleButton(btn) {
-	// 	console.log('ボタン更新:', this.compactMode);
-	// 	btn.classList.toggle('active', this.compactMode);
-	// 	const icon = btn.querySelector('use');
-	// 	const text = btn.querySelector('.compact-toggle-text');
-	// 	if (icon) {
-	// 		const newHref = this.compactMode ? '#icon-view-list' : '#icon-view-compact';
-	// 		icon.setAttribute('href', newHref);
-	// 		// SVG use要素の互換性のため
-	// 		icon.setAttribute('xlink:href', newHref);
-	// 		console.log('アイコン変更:', newHref);
-	// 	}
-	// 	if (text) {
-	// 		text.textContent = this.compactMode ? '通常表示' : 'コンパクト';
-	// 	}
-	// },
+	updateCompactToggleButton() {
+		const btn = document.getElementById('compactToggleBtn');
+		if (!btn) return;
+		btn.classList.toggle('active', this.compactMode);
+		btn.setAttribute('aria-pressed', String(this.compactMode));
+		const label = this.compactMode ? '通常表示に切り替え' : 'コンパクト表示に切り替え';
+		btn.setAttribute('aria-label', label);
+		btn.title = label;
+	},
 
 	/**
 	 * Service Worker登録
@@ -115,7 +170,7 @@ const App = {
 				return;
 			}
 			navigator.serviceWorker
-				.register('/sw.js')
+				.register('/sw.js?v=__BUILD_ID__')
 				.then((reg) => {
 					console.log('Service Worker registered:', reg.scope);
 				})
@@ -123,6 +178,49 @@ const App = {
 					console.error('Service Worker registration failed:', err);
 				});
 		}
+	},
+
+	// ホーム画面への追加（インストール）プロンプト
+	_installPrompt: null,
+
+	initInstallPrompt() {
+		const section = document.getElementById('installSection');
+		const btn = document.getElementById('installPwaBtn');
+		const standalone =
+			window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+		if (standalone) {
+			section?.classList.add('hidden');
+			return;
+		}
+
+		window.addEventListener('beforeinstallprompt', (e) => {
+			e.preventDefault();
+			this._installPrompt = e;
+		});
+
+		window.addEventListener('appinstalled', () => {
+			this._installPrompt = null;
+			this.showToast('ホーム画面に追加しました', 0);
+		});
+
+		btn?.addEventListener('click', async () => {
+			if (!this._installPrompt) {
+				const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+				this.showToast(
+					isIOS
+						? '共有ボタンから「ホーム画面に追加」を選んでください'
+						: 'ブラウザのメニューから「ホーム画面に追加」を選んでください',
+					1,
+				);
+				return;
+			}
+			this._installPrompt.prompt();
+			try {
+				await this._installPrompt.userChoice;
+			} catch (_) {}
+			this._installPrompt = null;
+		});
 	},
 
 	/**
@@ -133,21 +231,6 @@ const App = {
 		document.querySelectorAll('.tab-btn').forEach((btn) => {
 			btn.addEventListener('click', (e) => this.switchTab(e.target.closest('.tab-btn').dataset.tab));
 		});
-
-		// 開催回の追加
-		const eventAddBtn = document.getElementById('eventAddBtn');
-		if (eventAddBtn) {
-			eventAddBtn.addEventListener('click', () => this.addEvent());
-		}
-		const eventAddInput = document.getElementById('eventAddInput');
-		if (eventAddInput) {
-			eventAddInput.addEventListener('keydown', (e) => {
-				if (e.key === 'Enter') {
-					e.preventDefault();
-					this.addEvent();
-				}
-			});
-		}
 
 		// 日付フィルター
 		document.querySelectorAll('.filter-btn').forEach((btn) => {
@@ -222,107 +305,20 @@ const App = {
 		// コンパクトモード切り替え（リスト画面のボタン）
 		const compactToggleBtn = document.getElementById('compactToggleBtn');
 		if (compactToggleBtn) {
-			console.log('コンパクトモードボタンが見つかりました');
-			// 初期状態を設定
-			// this.updateCompactToggleButton(compactToggleBtn);
-			compactToggleBtn.checked = this.compactMode; // 初期状態だけここで同期
-			compactToggleBtn.addEventListener('change', (e) => {
-				console.log('コンパクトモードボタンがクリックされました');
-				// e.stopPropagation();
-				this.compactMode = e.target.checked; // テスト用
-				console.log(this.compactMode);
-				this.toggleCompactMode(this.compactMode);
-			});
-		} else {
-			console.warn('コンパクトモードボタンが見つかりません');
+			compactToggleBtn.addEventListener('click', () => this.toggleCompactMode(!this.compactMode));
 		}
+		this.updateCompactToggleButton();
 
 		// オンライン状態監視
 		window.addEventListener('online', () => this.updateOnlineStatus());
 		window.addEventListener('offline', () => this.updateOnlineStatus());
 
-		// モーダル外クリックで閉じる
-		const modal = document.getElementById('editModal');
-		if (modal) {
+		// モーダル外クリックで閉じる（closedby="any" 非対応ブラウザ向け）
+		for (const modal of document.querySelectorAll('dialog.modal')) {
 			modal.addEventListener('click', (e) => {
-				if (e.target === modal) this.closeEditModal();
+				if (e.target === modal) closeDialog(modal);
 			});
 		}
-
-		// 同期機能 - QRコード共有
-		const shareQRBtn = document.getElementById('shareQR');
-		if (shareQRBtn) {
-			shareQRBtn.addEventListener('click', () => this.showShareQR());
-		}
-
-		// 同期機能 - URL共有
-		const shareURLBtn = document.getElementById('shareURL');
-		if (shareURLBtn) {
-			shareURLBtn.addEventListener('click', () => this.showShareURL());
-		}
-
-		// 同期機能 - コード共有
-		const shareCodeBtn = document.getElementById('shareCode');
-		if (shareCodeBtn) {
-			shareCodeBtn.addEventListener('click', () => this.showShareCode());
-		}
-
-		// 同期機能 - コード読み込み
-		const importCodeBtn = document.getElementById('importCode');
-		if (importCodeBtn) {
-			importCodeBtn.addEventListener('click', () => this.showImportCode());
-		}
-
-		// 同期モーダル - 閉じるボタン
-		const closeSyncQR = document.getElementById('closeSyncQRModal');
-		if (closeSyncQR) {
-			closeSyncQR.addEventListener('click', () => document.getElementById('syncQRModal').classList.add('hidden'));
-		}
-
-		const closeSyncURL = document.getElementById('closeSyncURLModal');
-		if (closeSyncURL) {
-			closeSyncURL.addEventListener('click', () => document.getElementById('syncURLModal').classList.add('hidden'));
-		}
-
-		const closeSyncCode = document.getElementById('closeSyncCodeModal');
-		if (closeSyncCode) {
-			closeSyncCode.addEventListener('click', () => document.getElementById('syncCodeModal').classList.add('hidden'));
-		}
-
-		const closeImportCode = document.getElementById('closeImportCodeModal');
-		if (closeImportCode) {
-			closeImportCode.addEventListener('click', () =>
-				document.getElementById('importCodeModal').classList.add('hidden'),
-			);
-		}
-
-		// 同期モーダル - コピーボタン
-		const copyURLBtn = document.getElementById('copyURL');
-		if (copyURLBtn) {
-			copyURLBtn.addEventListener('click', () => this.copyShareURL());
-		}
-
-		const copyCodeBtn = document.getElementById('copyCode');
-		if (copyCodeBtn) {
-			copyCodeBtn.addEventListener('click', () => this.copyShareCode());
-		}
-
-		// 同期モーダル - インポート実行
-		const executeImportBtn = document.getElementById('executeImport');
-		if (executeImportBtn) {
-			executeImportBtn.addEventListener('click', () => this.executeImport());
-		}
-
-		// 同期モーダル - モーダル外クリッ クで閉じる
-		const syncModals = ['syncQRModal', 'syncURLModal', 'syncCodeModal', 'importCodeModal'];
-		syncModals.forEach((modalId) => {
-			const syncModal = document.getElementById(modalId);
-			if (syncModal) {
-				syncModal.addEventListener('click', (e) => {
-					if (e.target === syncModal) syncModal.classList.add('hidden');
-				});
-			}
-		});
 
 		// AIチャットを開く
 		const openAIChatBtn = document.getElementById('open-aichat');
@@ -373,7 +369,7 @@ const App = {
 		let systemInstruction = null;
 		const callGeminiAPI = async (prompt) => {
 			if (!systemInstruction) {
-				systemInstruction = await fetch('/system_instruction.txt').then((res) => res.text());
+				systemInstruction = await fetch('/system_instruction.txt?v=__BUILD_ID__').then((res) => res.text());
 			}
 			try {
 				const response = await fetch('/api/gemini', {
@@ -479,6 +475,8 @@ const App = {
 		// ボタンのアクティブ状態
 		document.querySelectorAll('.tab-btn').forEach((btn) => {
 			btn.classList.toggle('active', btn.dataset.tab === tabId);
+			if (btn.dataset.tab === tabId) btn.setAttribute('aria-current', 'page');
+			else btn.removeAttribute('aria-current');
 		});
 
 		// コンテンツの表示
@@ -504,7 +502,6 @@ const App = {
 		// 設定タブに切り替えた場合、マップ管理リストを更新
 		if (tabId === 'settings') {
 			this.updateMapManagementList();
-			this.renderEventManagement();
 		}
 
 		// タブ切り替え時にAIチャット画面を閉じる
@@ -551,17 +548,9 @@ const App = {
 
 		// 設定を再読み込み
 		this.loadSettings();
-		const compactToggleBtn = document.getElementById('compactToggleBtn');
-		if (compactToggleBtn) compactToggleBtn.checked = this.compactMode;
 
 		// サークル一覧を再描画
 		this.renderCircleList();
-
-		// 友達リストを再読み込み
-		if (typeof Friends !== 'undefined') {
-			Friends.load();
-			Friends.showFriendsList();
-		}
 
 		// マップを再読み込み（カスタムマップはイベント別DB）
 		if (typeof MapViewer !== 'undefined') {
@@ -569,72 +558,9 @@ const App = {
 		}
 
 		// 設定タブの表示を更新
-		this.renderEventManagement();
 		this.updateMapManagementList();
 
 		this.showToast(`${Storage.getEventLabel(eventId)}に切り替えました`, 0);
-	},
-
-	/**
-	 * 設定タブの「開催回の管理」リストを描画
-	 */
-	renderEventManagement() {
-		const container = document.getElementById('eventManagementList');
-		if (!container) return;
-
-		const events = Storage.getEvents();
-		const current = Storage.getCurrentEvent();
-		container.innerHTML = '';
-
-		for (const eventId of events) {
-			const row = document.createElement('div');
-			row.className = `event-management-item${eventId === current ? ' current' : ''}`;
-
-			const label = document.createElement('span');
-			label.className = 'event-label';
-			label.textContent = Storage.getEventLabel(eventId);
-			row.appendChild(label);
-
-			if (eventId === current) {
-				const badge = document.createElement('span');
-				badge.className = 'event-current-badge';
-				badge.textContent = '選択中';
-				row.appendChild(badge);
-			}
-
-			row.addEventListener('click', () => this.switchEvent(eventId));
-			container.appendChild(row);
-		}
-	},
-
-	/**
-	 * 新しい開催回を追加
-	 */
-	addEvent() {
-		const input = document.getElementById('eventAddInput');
-		if (!input) return;
-
-		const value = input.value.trim();
-		if (!value) return;
-
-		// 次回開催回より後の開催回は追加できない
-		if (Number(value) > Number(Storage.LATEST_EVENT)) {
-			this.showToast(`${Storage.getEventLabel(value)}は追加できません（${Storage.getEventLabel(Storage.LATEST_EVENT)}が最新です）`, 2);
-			return;
-		}
-
-		const events = Storage.getEvents();
-		if (events.includes(value)) {
-			this.showToast(`${Storage.getEventLabel(value)}は既に登録されています`, 2);
-			return;
-		}
-
-		events.push(value);
-		Storage.saveEvents(events);
-		this.updateEventSelectOptions();
-		this.renderEventManagement();
-		input.value = '';
-		this.showToast(`${Storage.getEventLabel(value)}を追加しました`, 0);
 	},
 
 	/**
@@ -657,6 +583,7 @@ const App = {
 
 		// コンパクトモードのクラスを切り替え
 		container.classList.toggle('compact', this.compactMode);
+		this.updateCompactToggleButton();
 
 		const circles = Storage.filterCircles({
 			day: this.currentDay,
@@ -665,9 +592,12 @@ const App = {
 		});
 
 		if (circles.length === 0) {
-			container.innerHTML = '<p class="empty-message">サークルが登録されていません</p>';
+			const message = Storage.getCircles().length > 0 ? '条件に一致するサークルはありません' : '登録されたサークルはありません';
+			container.classList.add('is-empty');
+			container.innerHTML = `<p class="empty-message">${message}</p>`;
 			return;
 		}
+		container.classList.remove('is-empty');
 
 		// コンパクトモードに応じてカード生成関数を選択
 		const createCard = this.compactMode ? this.createCompactCircleCard.bind(this) : this.createCircleCard.bind(this);
@@ -696,36 +626,79 @@ const App = {
 	},
 
 	/**
+	 * エリア判定（スペース先頭の東西南北）
+	 */
+	getAreaFromSpace(space) {
+		const head = String(space || "").trim().charAt(0);
+		if (head === "東") return "east";
+		if (head === "西") return "west";
+		if (head === "南") return "south";
+		return "other";
+	},
+
+	/**
+	 * 優先度の正規化
+	 */
+	getPriorityValue(priority) {
+		return priority === "high" || priority === "medium" || priority === "low" ? priority : "medium";
+	},
+
+	/**
+	 * 優先度インジケーター（3本バー＋文字）
+	 */
+	renderPriorityIndicator(priority, withSrLabel = false) {
+		const value = this.getPriorityValue(priority);
+		const labels = { high: "高", medium: "中", low: "低" };
+		const srLabel = withSrLabel ? '<span class="sr-only">優先度 </span>' : "";
+		return `<span class="priority-indicator">${srLabel}<span class="priority-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="priority-label">${labels[value]}</span></span>`;
+	},
+
+	/**
+	 * チェックボタン
+	 */
+	renderCheckButton(circle) {
+		const checked = Boolean(circle.checked);
+		const label = `${this.escapeHtml(circle.name)}を${checked ? "未チェックに戻す" : "チェック済みにする"}`;
+		return `<button type="button" class="check-btn" data-id="${this.escapeHtml(circle.id)}" aria-pressed="${checked}" aria-label="${label}"><span class="check-box" aria-hidden="true"></span></button>`;
+	},
+
+	/**
+	 * ドラッグハンドル
+	 */
+	renderDragHandle() {
+		return '<button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え"><span class="drag-dots" aria-hidden="true"></span></button>';
+	},
+
+	/**
 	 * サークルカードHTML生成
 	 */
 	createCircleCard(circle) {
-		const dayLabel = circle.day === '1' ? '1日目' : '2日目';
-		const priorityClass = `priority-${circle.priority}`;
-		const spacePriorityClass = `space-priority-${circle.priority}`;
-		const checkedClass = circle.checked ? 'checked' : '';
-		const checkBtnClass = circle.checked
-			? `check-btn ${priorityClass} checked`
-			: `check-btn ${priorityClass}`;
-		const checkIcon = circle.checked
-			? '<svg class="icon icon-sm"><use href="#icon-check"/></svg>'
-			: '<svg class="icon icon-sm"><use href="#icon-pending"/></svg>';
-		const checkBtnText = circle.checked ? '済' : '未';
+		const checked = Boolean(circle.checked);
+		const priority = this.getPriorityValue(circle.priority);
+		const area = this.getAreaFromSpace(circle.space);
+		const genreRow = circle.genre
+			? `<div class="circle-prop"><dt>ジャンル</dt><dd>${this.escapeHtml(circle.genre)}</dd></div>`
+			: "";
+		const memo = circle.memo
+			? `<div class="circle-memo"><span class="circle-memo-label">メモ</span><p class="circle-memo-text">${this.escapeHtml(circle.memo)}</p></div>`
+			: "";
 
 		return `
-            <div class="circle-card ${checkedClass}" data-id="${circle.id}">
-                <div class="circle-header">
-									<button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え">
-										<svg class="icon" style="width: 16px; height: 16px;"><use href="#icon-move" /></svg>
-									</button>
-									<span class="circle-space ${spacePriorityClass}">${this.escapeHtml(circle.space)}</span>
-									<button class="${checkBtnClass}" data-id="${circle.id}">${checkIcon} ${checkBtnText}</button>
+            <div class="circle-card${checked ? " checked" : ""}" data-id="${this.escapeHtml(circle.id)}" data-area="${area}" data-priority="${priority}">
+                <div class="circle-card-top">
+                    <span class="circle-space">${this.escapeHtml(circle.space)}</span>
+                    ${this.renderDragHandle()}
                 </div>
-                <div class="circle-name">${this.escapeHtml(circle.name)}</div>
-                <div class="circle-info">
-                    <span><svg class="icon icon-sm"><use href="#icon-event"/></svg> ${dayLabel}</span>
-                    ${circle.genre ? `<span><svg class="icon icon-sm"><use href="#icon-folder"/></svg> ${this.escapeHtml(circle.genre)}</span>` : ''}
+                <div class="circle-titlerow">
+                    ${this.renderCheckButton(circle)}
+                    <div class="circle-name">${this.escapeHtml(circle.name)}</div>
                 </div>
-                ${circle.memo ? `<div class="circle-memo">${this.escapeHtml(circle.memo)}</div>` : ''}
+                <dl class="circle-props">
+                    <div class="circle-prop"><dt>日程</dt><dd>${this.escapeHtml(circle.day)}日目</dd></div>
+                    ${genreRow}
+                    <div class="circle-prop"><dt>優先度</dt><dd>${this.renderPriorityIndicator(priority)}</dd></div>
+                </dl>
+                ${memo}
             </div>
         `;
 	},
@@ -734,25 +707,18 @@ const App = {
 	 * コンパクトモード用サークルカードHTML生成
 	 */
 	createCompactCircleCard(circle) {
-		const priorityClass = `priority-${circle.priority}`;
-		const spacePriorityClass = `space-priority-${circle.priority}`;
-		const checkedClass = circle.checked ? 'checked' : '';
-		const checkBtnClass = circle.checked
-			? `check-btn ${priorityClass} checked`
-			: `check-btn ${priorityClass}`;
-		const checkIcon = circle.checked
-			? '<svg class="icon icon-sm"><use href="#icon-check"/></svg>'
-			: '<svg class="icon icon-sm"><use href="#icon-pending"/></svg>';
-		const checkBtnText = circle.checked ? '済' : '未';
+		const checked = Boolean(circle.checked);
+		const priority = this.getPriorityValue(circle.priority);
+		const area = this.getAreaFromSpace(circle.space);
 
 		return `
-            <div class="circle-card ${checkedClass}" data-id="${circle.id}">
-                <div class="circle-header">
-                    <button type="button" class="drag-handle" aria-label="ドラッグして並び替え" title="ドラッグして並び替え">≡</button>
-                    <span class="circle-space ${spacePriorityClass}">${this.escapeHtml(circle.space)}</span>
-                    <span class="circle-name">${this.escapeHtml(circle.name)}</span>
-                    <button class="${checkBtnClass}" data-id="${circle.id}">${checkIcon} ${checkBtnText}</button>
-                </div>
+            <div class="circle-card${checked ? " checked" : ""}" data-id="${this.escapeHtml(circle.id)}" data-area="${area}" data-priority="${priority}">
+                ${this.renderCheckButton(circle)}
+                <span class="circle-space">${this.escapeHtml(circle.space)}</span>
+                <span class="circle-name">${this.escapeHtml(circle.name)}</span>
+                <span class="circle-day">${this.escapeHtml(circle.day)}日目</span>
+                ${this.renderPriorityIndicator(priority, true)}
+                ${this.renderDragHandle()}
             </div>
         `;
 	},
@@ -959,14 +925,14 @@ const App = {
 		document.getElementById('editCircleMemo').value = circle.memo || '';
 		document.getElementById('editCirclePriority').value = circle.priority;
 
-		document.getElementById('editModal').classList.remove('hidden');
+		openDialog('editModal');
 	},
 
 	/**
 	 * 編集モーダルを閉じる
 	 */
 	closeEditModal() {
-		document.getElementById('editModal').classList.add('hidden');
+		closeDialog('editModal');
 	},
 
 	/**
@@ -1081,15 +1047,15 @@ const App = {
 			try {
 				const cacheNames = await caches.keys();
 				if (cacheNames.length > 0) {
-					status.textContent = 'キャッシュ状態: ✅ オフライン対応済み';
+					status.textContent = 'キャッシュ状態: オフライン対応済み';
 				} else {
-					status.textContent = 'キャッシュ状態: ⏳ 準備中...';
+					status.textContent = 'キャッシュ状態: 準備中...';
 				}
 			} catch (e) {
-				status.textContent = 'キャッシュ状態: ❌ エラー';
+				status.textContent = 'キャッシュ状態: 確認エラー';
 			}
 		} else {
-			status.textContent = 'キャッシュ状態: ⚠️ 非対応ブラウザ';
+			status.textContent = 'キャッシュ状態: 非対応ブラウザ';
 		}
 	},
 
@@ -1131,16 +1097,10 @@ const App = {
 	/**
 	 * トースト表示
 	 */
-	showToast(message, index) {
+	showToast(message, index = 0) {
 		const toast = document.getElementById('toast');
 		if (!toast) return;
-
-		if (document.getElementById('toast-header')) {
-			document.getElementById('toast-header').remove();
-		}
-		if (document.getElementById('toast-body')) {
-			document.getElementById('toast-body').remove();
-		}
+		clearTimeout(this.toastTimer);
 
 		const status = getToastStatus(index);
 		const icon = getToastIcon(index);
@@ -1150,16 +1110,16 @@ const App = {
 				<svg class="icon icon-sm" style="color: ${color}">
 					<use href="#${icon}" />
 				</svg>
-				<strong class="me-auto" style="color: ${color}">${status}</strong>
-				<button type="button" class="btn-close" aria-label="Close"></button>
+				<strong class="toast-status" style="color: ${color}">${status}</strong>
+				<button type="button" class="btn-close" aria-label="通知を閉じる"></button>
 			</div>
 			<div id="toast-body" class="toast-body">
-				${message}
+				${this.escapeHtml(message)}
 			</div>`;
-		toast.insertAdjacentHTML('afterbegin', toastHtml);
+		toast.innerHTML = toastHtml;
 
 		// Show toast with custom animation
-		toast.classList.remove('hidden');
+		toast.classList.remove('hiding');
 		toast.classList.add('show');
 
 		const closeBtn = toast.querySelector('.btn-close');
@@ -1168,7 +1128,7 @@ const App = {
 		}
 
 		const delay = index === 2 ? 5000 : 3000;
-		setTimeout(() => this.hideToast(toast), delay);
+		this.toastTimer = setTimeout(() => this.hideToast(toast), delay);
 	},
 
 	/**
@@ -1176,9 +1136,10 @@ const App = {
 	 */
 	hideToast(toast) {
 		if (!toast) return;
+		clearTimeout(this.toastTimer);
 		toast.classList.add('hiding');
-		setTimeout(() => {
-			toast.classList.remove('show', 'hiding', 'hidden');
+		this.toastTimer = setTimeout(() => {
+			toast.classList.remove('show', 'hiding');
 		}, 300);
 	},
 
@@ -1188,165 +1149,7 @@ const App = {
 	escapeHtml(text) {
 		const div = document.createElement('div');
 		div.textContent = text;
-		return div.innerHTML;
-	},
-
-	/**
-	 * URLハッシュからデータを読み込み
-	 */
-	loadFromURLHash() {
-		const hash = window.location.hash.slice(1);
-		if (!hash) return;
-
-		// 友達共有URL
-		if (hash.startsWith('friend=')) {
-			window.history.replaceState(null, '', window.location.pathname);
-			const encoded = hash.slice('friend='.length);
-			Friends.importFromHash(encoded);
-			return;
-		}
-
-		const circles = Sync.loadFromHash();
-		if (circles && circles.length > 0) {
-			if (confirm(`URLから${circles.length}件のサークルデータが検出されました。\n読み込みますか？`)) {
-				const existing = Storage.getCircles();
-				if (existing.length > 0) {
-					if (
-						confirm(
-							`現在${existing.length}件のサークルが登録されています。\n統合しますか？\n\n「OK」= 統合する / 「キャンセル」= 上書きする`,
-						)
-					) {
-						// 統合
-						const existingIds = new Set(existing.map((c) => c.id));
-						const newCircles = circles.filter((c) => !existingIds.has(c.id));
-						Storage.saveCircles([...existing, ...newCircles]);
-						this.showToast(`${newCircles.length}件のサークルを追加しました`, 0);
-					} else {
-						// 上書き
-						Storage.saveCircles(circles);
-						this.showToast(`${circles.length}件のサークルを読み込みました`, 0);
-					}
-				} else {
-					Storage.saveCircles(circles);
-					this.showToast(`${circles.length}件のサークルを読み込みました`, 0);
-				}
-				this.renderCircleList();
-				// ハッシュをクリア
-				window.history.replaceState(null, '', window.location.pathname);
-			}
-		}
-	},
-
-	/**
-	 * QRコード共有
-	 */
-	showShareQR() {
-		const size = Sync.getDataSize();
-		const url = Sync.generateShareURL();
-
-		// URL長さチェック
-		if (url.length > 2000) {
-			this.showToast('⚠️ データ量が多すぎます。「コードで共有」を使用してください', 2);
-			return;
-		}
-
-		document.getElementById('syncInfo').textContent = `${size.circles}件のサークルデータ (${size.humanReadable})`;
-
-		const qrImage = document.getElementById('qrImage');
-		qrImage.src = Sync.generateQRCode(url);
-
-		document.getElementById('syncQRModal').classList.remove('hidden');
-	},
-
-	/**
-	 * URL共有
-	 */
-	showShareURL() {
-		const size = Sync.getDataSize();
-		const url = Sync.generateShareURL();
-
-		// URL長さチェック
-		if (url.length > 2000) {
-			this.showToast('⚠️ データ量が多すぎます。「コードで共有」を使用してください', 2);
-			return;
-		}
-
-		document.getElementById('syncURLInfo').textContent = `${size.circles}件のサークルデータ (${size.humanReadable})`;
-		document.getElementById('shareURLText').value = url;
-
-		document.getElementById('syncURLModal').classList.remove('hidden');
-	},
-
-	/**
-	 * コード共有
-	 */
-	showShareCode() {
-		const size = Sync.getDataSize();
-		const code = Sync.encodeData();
-
-		document.getElementById('syncCodeInfo').textContent = `${size.circles}件のサークルデータ (${size.humanReadable})`;
-		document.getElementById('shareCodeText').value = code;
-
-		document.getElementById('syncCodeModal').classList.remove('hidden');
-	},
-
-	/**
-	 * コード読み込みモーダルを表示
-	 */
-	showImportCode() {
-		document.getElementById('importCodeText').value = '';
-		document.getElementById('importCodeModal').classList.remove('hidden');
-	},
-
-	/**
-	 * コードからインポート実行
-	 */
-	executeImport() {
-		let input = document.getElementById('importCodeText').value.trim();
-
-		if (!input) {
-			this.showToast('コードまたはURLを入力してください', 1);
-			return;
-		}
-
-		// URLの場合はハッシュ部分のみ抽出
-		if (input.startsWith('http')) {
-			const hashIndex = input.indexOf('#');
-			if (hashIndex !== -1) {
-				input = input.substring(hashIndex + 1);
-			} else {
-				this.showToast('無効なURLです', 2);
-				return;
-			}
-		}
-
-		const result = Sync.importData(input);
-
-		if (result.success) {
-			this.showToast(`${result.imported}件のサークルを${result.mode}しました`);
-			this.renderCircleList();
-			document.getElementById('importCodeModal').classList.add('hidden');
-		} else {
-			this.showToast(`エラー: ${result.error}`, 2);
-		}
-	},
-
-	/**
-	 * URLをクリップボードにコピー
-	 */
-	async copyShareURL() {
-		const url = document.getElementById('shareURLText').value;
-		const success = await Sync.copyToClipboard(url);
-		this.showToast(success ? ('URLをコピーしました', 0) : ('コピーに失敗しました', 2));
-	},
-
-	/**
-	 * コードをクリップボードにコピー
-	 */
-	async copyShareCode() {
-		const code = document.getElementById('shareCodeText').value;
-		const success = await Sync.copyToClipboard(code);
-		this.showToast(success ? ('コードをコピーしました', 0) : ('コピーに失敗しました', 2));
+		return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 	},
 
 	/**
@@ -1367,25 +1170,14 @@ const App = {
 
 		for (const area of areas) {
 			const row = document.createElement('div');
-			row.className = 'map-management-item';
+			row.className = 'settings-row';
 
-			const label = document.createElement('span');
-			label.className = 'map-area-name';
-			label.textContent = area.name;
+			const icon = document.createElement('span');
+			icon.className = 'settings-icon';
+			icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20.8s6.3-5.4 6.3-10.3a6.3 6.3 0 1 0-12.6 0C5.7 15.4 12 20.8 12 20.8z"/><circle cx="12" cy="10.5" r="2.2"/></svg>`;
 
-			const status = document.createElement('span');
-			status.className = 'map-status';
-
-			const deleteBtn = document.createElement('button');
-			deleteBtn.className = 'map-delete-btn';
-			deleteBtn.textContent = '削除';
-			deleteBtn.dataset.areaKey = area.key;
-			deleteBtn.dataset.areaName = area.name;
-
-			// カスタムマップの有無を確認
 			let hasCustomMap = false;
 			let pageInfo = '';
-
 			try {
 				if (Storage.MapData) {
 					const pageCount = await Storage.MapData.getPageCount(area.key);
@@ -1404,20 +1196,40 @@ const App = {
 				console.error('Failed to check map:', e);
 			}
 
+			const main = document.createElement(hasCustomMap ? 'div' : 'span');
+			main.className = 'settings-main';
+
+			const label = document.createElement('span');
+			label.className = 'settings-label';
+			label.textContent = area.name;
+
 			if (hasCustomMap) {
-				status.textContent = `✅ カスタム${pageInfo}`;
-				status.classList.add('custom');
-				deleteBtn.classList.remove('hidden');
-				deleteBtn.onclick = () => this.deleteMapFromSettings(area.key, area.name);
+				const head = document.createElement('div');
+				head.className = 'settings-map-head';
+				const deleteBtn = document.createElement('button');
+				deleteBtn.type = 'button';
+				deleteBtn.className = 'settings-mini-btn';
+				deleteBtn.textContent = '削除';
+				deleteBtn.setAttribute('aria-label', `${area.name}のカスタムマップを削除`);
+				deleteBtn.addEventListener('click', () => this.deleteMapFromSettings(area.key, area.name));
+				head.append(label, deleteBtn);
+
+				const pill = document.createElement('span');
+				pill.className = 'settings-pill settings-pill-custom';
+				pill.textContent = `カスタム${pageInfo}`;
+				main.append(head, pill);
+				row.append(icon, main);
 			} else {
-				status.textContent = '📍 デフォルト';
-				status.classList.add('default');
-				deleteBtn.classList.add('hidden');
+				main.appendChild(label);
+				const aside = document.createElement('span');
+				aside.className = 'settings-aside';
+				const pill = document.createElement('span');
+				pill.className = 'settings-pill';
+				pill.textContent = 'デフォルト';
+				aside.appendChild(pill);
+				row.append(icon, main, aside);
 			}
 
-			row.appendChild(label);
-			row.appendChild(status);
-			row.appendChild(deleteBtn);
 			container.appendChild(row);
 		}
 	},
