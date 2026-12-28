@@ -64,6 +64,12 @@ const MapViewer = {
 	currentPage: 1,
 	totalPages: 0,
 
+	// マップ操作メニュー
+	mapMenuBtn: null,
+	mapMenu: null,
+	menuPanel: null,
+	menuEnterOnOpen: new WeakSet(),
+
 	/**
 	 * 初期化
 	 */
@@ -75,6 +81,7 @@ const MapViewer = {
 
 		this.loadCircleColors();
 		this.bindEvents();
+		this.initMapMenu();
 		this.initModalEvents();
 		this.loadMap(this.savedMapKey());
 	},
@@ -85,12 +92,33 @@ const MapViewer = {
 	savedMapKey() {
 		try {
 			const saved = localStorage.getItem(this.mapSelectionStorageKey);
-			const select = document.getElementById('mapSelect');
-			if (saved && select && Array.from(select.options).some((option) => option.value === saved)) {
+			if (saved && this.areaChip(saved)) {
 				return saved;
 			}
 		} catch (e) {}
 		return 'east123';
+	},
+
+	/** マップ選択チップ一覧 */
+	areaChips() {
+		return Array.from(document.querySelectorAll('.map-area-chip[data-map-key]'));
+	},
+
+	/** 指定マップキーのチップ */
+	areaChip(mapKey) {
+		return this.areaChips().find((chip) => chip.dataset.mapKey === mapKey);
+	},
+
+	/** マップキーの表示名 */
+	areaName(mapKey) {
+		return this.areaChip(mapKey)?.dataset.areaLabel || mapKey;
+	},
+
+	/** 選択中エリアのチップ表示を更新 */
+	updateAreaChips() {
+		for (const chip of this.areaChips()) {
+			chip.setAttribute('aria-pressed', chip.dataset.mapKey === this.currentMapKey ? 'true' : 'false');
+		}
 	},
 
 	/**
@@ -111,16 +139,23 @@ const MapViewer = {
 		this.container.addEventListener('touchend', (e) => this.onTouchEnd(e));
 		this.container.addEventListener('touchcancel', () => this.onDragEnd());
 
-		// マップ選択
-		const mapSelect = document.getElementById('mapSelect');
-		if (mapSelect) {
-			mapSelect.addEventListener('change', (e) => this.loadMap(e.target.value));
+		// エリア選択チップ
+		for (const chip of this.areaChips()) {
+			chip.addEventListener('click', () => {
+				if (chip.dataset.mapKey && chip.dataset.mapKey !== this.currentMapKey) {
+					this.loadMap(chip.dataset.mapKey);
+				}
+			});
 		}
 
-		// ページセレクター
-		const pageSelect = document.getElementById('mapPageSelect');
-		if (pageSelect) {
-			pageSelect.addEventListener('change', (e) => this.switchPage(Number.parseInt(e.target.value)));
+		// ページ送り
+		const prevPageBtn = document.getElementById('mapPrevPage');
+		if (prevPageBtn) {
+			prevPageBtn.addEventListener('click', () => this.switchPage(this.currentPage - 1));
+		}
+		const nextPageBtn = document.getElementById('mapNextPage');
+		if (nextPageBtn) {
+			nextPageBtn.addEventListener('click', () => this.switchPage(this.currentPage + 1));
 		}
 
 		// リセットボタン
@@ -147,6 +182,177 @@ const MapViewer = {
 			clearTimeout(resizeTimer);
 			resizeTimer = setTimeout(() => this.fitToContainer(), 200);
 		});
+	},
+
+	/**
+	 * マップ操作メニュー（⋯）の初期化
+	 */
+	initMapMenu() {
+		const trigger = document.getElementById('mapMenuBtn');
+		const menu = document.getElementById('mapMenu');
+		const panel = menu?.querySelector('[focusgroup~="menu"]');
+		if (!trigger || !menu || !panel) return;
+		this.mapMenuBtn = trigger;
+		this.mapMenu = menu;
+		this.menuPanel = panel;
+
+		// Invoker commands未対応ブラウザはpopovertargetで開閉する
+		if (!('commandForElement' in HTMLButtonElement.prototype)) {
+			trigger.removeAttribute('commandfor');
+			trigger.removeAttribute('command');
+			trigger.setAttribute('popovertarget', 'mapMenu');
+		}
+
+		// focusgroup未対応ブラウザは同等のキーボード操作を実装する
+		if (!('focusGroup' in HTMLElement.prototype)) {
+			panel.setAttribute('role', 'menu');
+			for (const item of panel.querySelectorAll('button:not([role])')) {
+				item.setAttribute('role', 'menuitem');
+			}
+			panel.addEventListener(
+				'keydown',
+				(event) => {
+					if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+					const items = this.enabledMenuItems();
+					const current = items.indexOf(document.activeElement);
+					if (current < 0) return;
+					const next =
+						event.key === 'Home'
+							? 0
+							: event.key === 'End'
+								? items.length - 1
+								: (current + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					items[next].focus({ preventScroll: true });
+				},
+				true,
+			);
+		}
+
+		// キーボード起点のクリックだけメニュー内へフォーカスを移す
+		trigger.addEventListener('click', (event) => {
+			if (!this.isMapMenuOpen() && event.detail === 0) {
+				this.menuEnterOnOpen.add(menu);
+			}
+		});
+
+		// ArrowDownで開閉状態にかかわらず先頭項目へ入る
+		trigger.addEventListener('keydown', (event) => {
+			if (event.key !== 'ArrowDown') return;
+			event.preventDefault();
+			if (this.isMapMenuOpen()) {
+				this.focusMenuItem(0);
+			} else {
+				trigger.click();
+			}
+		});
+
+		menu.addEventListener('toggle', (event) => {
+			const open = event.newState === 'open';
+			trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+			if (!open) return;
+			this.positionMapMenu();
+			if (this.menuEnterOnOpen.has(menu)) {
+				this.menuEnterOnOpen.delete(menu);
+				this.focusMenuItem(0);
+			} else {
+				trigger.focus({ preventScroll: true });
+			}
+		});
+
+		// 項目のホバーでフォーカスを合わせる（フォーカスリングは出さない）
+		panel.addEventListener('pointermove', (event) => {
+			if (event.pointerType !== 'mouse') return;
+			const item = event.target.closest?.('.map-menu-item');
+			if (!item || item.disabled || item.classList.contains('hidden')) return;
+			if (document.activeElement !== item) item.focus({ preventScroll: true });
+		});
+
+		// メニュー内のEscapeで閉じてトリガーへ戻す
+		panel.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			event.stopPropagation();
+			this.closeMapMenu();
+		});
+
+		// Tabはメニューを閉じて通常のフォーカス移動に任せる
+		menu.addEventListener('keydown', (event) => {
+			if (event.key !== 'Tab' || !this.isMapMenuOpen()) return;
+			this.closeMapMenu();
+		});
+
+		// コマンド実行時にメニューを閉じ、トリガーへフォーカスを戻す
+		menu.addEventListener(
+			'click',
+			(event) => {
+				const item = event.target.closest?.('.map-menu-item');
+				if (!item || item.disabled) return;
+				this.closeMapMenu();
+			},
+			true,
+		);
+
+		// フォーカスがメニュー外へ移ったら閉じる
+		document.addEventListener('focusin', (event) => {
+			if (!this.isMapMenuOpen()) return;
+			if (menu.contains(event.target) || trigger.contains(event.target)) return;
+			this.closeMapMenu({ restoreFocus: false });
+		});
+
+		window.addEventListener('resize', () => {
+			if (this.isMapMenuOpen()) this.positionMapMenu();
+		});
+	},
+
+	/** 操作可能なメニュー項目 */
+	enabledMenuItems() {
+		if (!this.menuPanel) return [];
+		return Array.from(this.menuPanel.querySelectorAll('button')).filter(
+			(item) =>
+				item.closest('[focusgroup]') === this.menuPanel &&
+				!item.disabled &&
+				item.getAttribute('aria-disabled') !== 'true' &&
+				!item.classList.contains('hidden'),
+		);
+	},
+
+	/** メニューが開いているか */
+	isMapMenuOpen() {
+		return !!this.mapMenu && this.mapMenu.matches(':popover-open');
+	},
+
+	/** メニュー項目へフォーカス */
+	focusMenuItem(index = 0) {
+		const items = this.enabledMenuItems();
+		if (items.length === 0) return;
+		items[Math.max(0, Math.min(index, items.length - 1))].focus({ preventScroll: true });
+	},
+
+	/** メニューを閉じる */
+	closeMapMenu({ restoreFocus = true } = {}) {
+		if (!this.mapMenu || !this.isMapMenuOpen()) return;
+		if (restoreFocus && this.mapMenuBtn) {
+			this.mapMenuBtn.focus({ preventScroll: true });
+		}
+		this.mapMenu.hidePopover();
+	},
+
+	/** アンカー配置非対応ブラウザ向けのメニュー位置決め */
+	positionMapMenu() {
+		if (CSS.supports('position-area: block-end')) return;
+		if (!this.mapMenuBtn || !this.mapMenu) return;
+		const triggerRect = this.mapMenuBtn.getBoundingClientRect();
+		const menuRect = this.mapMenu.getBoundingClientRect();
+		let left = triggerRect.right - menuRect.width;
+		left = Math.max(8, Math.min(left, window.innerWidth - menuRect.width - 8));
+		let top = triggerRect.bottom + 6;
+		if (top + menuRect.height > window.innerHeight - 8) {
+			top = Math.max(8, triggerRect.top - menuRect.height - 6);
+		}
+		this.mapMenu.style.left = `${left}px`;
+		this.mapMenu.style.top = `${top}px`;
 	},
 
 	/**
@@ -192,11 +398,9 @@ const MapViewer = {
 	openModal() {
 		const modal = document.getElementById('mapModal');
 		const areaNameEl = document.getElementById('currentAreaName');
-		const mapSelect = document.getElementById('mapSelect');
 
-		if (areaNameEl && mapSelect) {
-			const option = mapSelect.options[mapSelect.selectedIndex];
-			areaNameEl.textContent = option ? option.text : this.currentMapKey;
+		if (areaNameEl) {
+			areaNameEl.textContent = this.areaName(this.currentMapKey);
 		}
 
 		// 入力リセット
@@ -424,10 +628,8 @@ const MapViewer = {
 
 		// 現在のエリア名を表示
 		const currentAreaNameInPdf = document.getElementById('currentAreaNameInPdf');
-		const mapSelect = document.getElementById('mapSelect');
-		if (currentAreaNameInPdf && mapSelect) {
-			const option = mapSelect.options[mapSelect.selectedIndex];
-			currentAreaNameInPdf.textContent = option ? option.text : this.currentMapKey;
+		if (currentAreaNameInPdf) {
+			currentAreaNameInPdf.textContent = this.areaName(this.currentMapKey);
 		}
 
 		// 単一ページ用の保存ボタンは非表示
@@ -675,15 +877,14 @@ const MapViewer = {
 		try {
 			localStorage.setItem(this.mapSelectionStorageKey, mapKey);
 		} catch (e) {}
-		const mapSelect = document.getElementById('mapSelect');
-		if (mapSelect && mapSelect.value !== mapKey) {
-			mapSelect.value = mapKey;
-		}
+		this.updateAreaChips();
 
 		// ページ情報をリセット
 		this.currentPage = pageNum;
 		this.totalPages = 0;
 		let hasCustomMap = false;
+		this.updatePageSelector();
+		this.updateDeleteButton(hasCustomMap);
 
 		// 1. IndexedDBからページ数を確認
 		try {
@@ -747,12 +948,12 @@ const MapViewer = {
 	 */
 	updateDeleteButton(hasCustomMap) {
 		const deleteBtn = document.getElementById('mapDeleteBtn');
+		const separator = document.getElementById('mapDeleteSeparator');
 		if (deleteBtn) {
-			if (hasCustomMap) {
-				deleteBtn.classList.remove('hidden');
-			} else {
-				deleteBtn.classList.add('hidden');
-			}
+			deleteBtn.classList.toggle('hidden', !hasCustomMap);
+		}
+		if (separator) {
+			separator.classList.toggle('hidden', !hasCustomMap);
 		}
 	},
 
@@ -931,13 +1132,13 @@ const MapViewer = {
 		}
 
 		this.currentPage = pageNum;
+		this.updatePageSelector();
 
 		try {
 			const blob = await Storage.MapData.getImageWithPage(this.currentMapKey, pageNum);
 			if (blob) {
 				const url = URL.createObjectURL(blob);
 				this.setImage(url);
-				this.updatePageSelector();
 			}
 		} catch (e) {
 			console.error('Failed to switch page:', e);
@@ -946,33 +1147,27 @@ const MapViewer = {
 	},
 
 	/**
-	 * ページセレクターを更新
+	 * ページャーを更新
 	 */
 	updatePageSelector() {
-		const pageSelectWrapper = document.getElementById('mapPageSelectWrapper');
-		const pageSelect = document.getElementById('mapPageSelect');
+		const pager = document.getElementById('mapPager');
+		const label = document.getElementById('mapPageLabel');
+		const prevBtn = document.getElementById('mapPrevPage');
+		const nextBtn = document.getElementById('mapNextPage');
 
-		if (!pageSelectWrapper || !pageSelect) return;
+		if (!pager || !label || !prevBtn || !nextBtn) return;
 
-		// ページ分割がない場合は非表示
-		if (this.totalPages === 0) {
-			pageSelectWrapper.classList.add('hidden');
+		// 複数ページがない場合は非表示
+		if (this.totalPages <= 1) {
+			pager.classList.add('hidden');
+			label.textContent = '';
 			return;
 		}
 
-		// ページセレクターを表示してオプションを更新
-		pageSelectWrapper.classList.remove('hidden');
-		pageSelect.innerHTML = '';
-
-		for (let i = 1; i <= this.totalPages; i++) {
-			const option = document.createElement('option');
-			option.value = i;
-			option.textContent = `${i}ページ目`;
-			if (i === this.currentPage) {
-				option.selected = true;
-			}
-			pageSelect.appendChild(option);
-		}
+		pager.classList.remove('hidden');
+		label.textContent = `${this.currentPage} / ${this.totalPages}`;
+		prevBtn.disabled = this.currentPage <= 1;
+		nextBtn.disabled = this.currentPage >= this.totalPages;
 	},
 
 	async setImage(src) {

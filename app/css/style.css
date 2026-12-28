@@ -353,8 +353,7 @@ html:has(#tab-map.active), body:has(#tab-map.active) { overflow: hidden; }
 .list-search-row { display: flex; align-items: center; gap: 8px; }
 .list-search-row .search-box { flex: 1; min-width: 0; }
 .search-box input:focus, .form-group input:focus, .form-group select:focus,
-.form-group textarea:focus, .aichat-form:focus, .map-select:focus,
-.page-select-wrapper select:focus, .pdf-page-mapping select:focus {
+.form-group textarea:focus, .aichat-form:focus, .pdf-page-mapping select:focus {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
   outline: none;
@@ -676,44 +675,126 @@ html:has(#tab-map.active), body:has(#tab-map.active) { overflow: hidden; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 4px 6px;
+  padding: 6px 8px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
-.map-select, .page-select-wrapper select {
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--card-strong);
-  color: var(--text);
-  font-size: 1rem;
-  max-width: 100%;
+.map-area-chips {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--pill-bg);
 }
-.map-select { flex: 1 1 150px; min-width: 0; }
-.page-select-wrapper { flex: 0 1 140px; min-width: 100px; }
-.page-select-wrapper select { width: 100%; }
-.map-btn {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 8px 12px;
+.map-area-chip {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--card-strong);
-  color: var(--text);
-  font-size: 0.875rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
 }
-.map-btn:hover { border-color: var(--text-secondary); }
-.map-btn.icon-btn { width: 44px; padding: 0; flex: 0 0 44px; }
-.map-btn.danger { color: var(--danger); border-color: var(--danger-border); background: var(--danger-bg); }
+.map-area-chip[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: var(--shadow-card), 0 1px 2px rgba(15, 15, 15, 0.06);
+}
+.map-menu-btn {
+  flex: none;
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.map-menu-btn:hover { border-color: var(--text-secondary); }
+.map-menu-btn[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--card);
+  color: var(--text);
+}
+.map-menu {
+  width: 184px;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+}
+/* biome-ignore lint/correctness/noUnknownProperty: CSS Anchor Positioning（非対応ブラウザは@supports notとJSで代替） */
+@supports (position-area: block-end) {
+  .map-menu:has(> [focusgroup~="menu"]) {
+    /* biome-ignore lint/correctness/noUnknownProperty: アンカー配置の基準位置 */
+    position-area: block-end span-inline-end;
+    /* biome-ignore lint/correctness/noUnknownProperty: 画面端での反転候補 */
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    inset: auto;
+    margin: 4px 0;
+  }
+}
+/* biome-ignore lint/correctness/noUnknownProperty: CSS Anchor Positioning非対応の判定 */
+@supports not (position-area: block-end) {
+  .map-menu { position: fixed; inset: auto; margin: 0; }
+}
+.map-menu-panel { display: flex; flex-direction: column; }
+.map-menu-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+.map-menu-item:hover,
+.map-menu-item:focus-visible { background: var(--hover); color: var(--text); }
+.map-menu-item:focus-visible { outline-offset: -2px; }
+.map-menu-item-danger { color: var(--danger); }
+.map-menu-item-danger:hover,
+.map-menu-item-danger:focus-visible { color: var(--danger); }
+.map-menu-separator {
+  height: 1px;
+  margin: 2px 8px;
+  border: 0;
+  background: var(--divider);
+}
+.map-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
 .map-container {
   position: relative;
   flex: 1;
@@ -722,6 +803,39 @@ html:has(#tab-map.active), body:has(#tab-map.active) { overflow: hidden; }
   background: var(--map-bg);
   touch-action: none;
 }
+.map-pager {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.map-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.map-pager-btn:disabled { opacity: 0.35; }
+.map-pager-label { min-inline-size: 44px; text-align: center; white-space: nowrap; }
 .map-image {
   position: absolute;
   left: 50%;
@@ -1437,7 +1551,7 @@ dialog.modal:modal { overscroll-behavior: contain; }
   .circle-list { padding: 16px; }
   .circle-list.compact { margin: 16px auto; }
   #tab-add, #tab-settings, #tab-communication { padding: 24px 16px 32px; }
-  .map-controls { padding: 10px 16px; }
+  .map-controls { padding: 6px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
