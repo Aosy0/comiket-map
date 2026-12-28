@@ -260,7 +260,7 @@ header h1 {
 }
 .tab-btn .icon { width: 22px; height: 22px; }
 .tab-btn:hover { background: var(--hover); }
-.tab-btn.active { color: var(--accent-soft-ink); background: var(--accent-soft); }
+.tab-btn.active { color: var(--on-accent); background: var(--accent-fill); }
 .tab-label { display: block; white-space: nowrap; }
 
 /* タブコンテンツ共通 */
@@ -707,12 +707,12 @@ html:has(#tab-map.active), body:has(#tab-map.active) { overflow: hidden; }
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
 }
 .map-area-chip[aria-pressed="true"] {
-  background: var(--card);
-  color: var(--text);
+  background: var(--accent-fill);
+  color: var(--on-accent);
   font-weight: 700;
-  box-shadow: var(--shadow-card), 0 1px 2px rgba(15, 15, 15, 0.06);
 }
 .map-menu-btn {
   flex: none;
