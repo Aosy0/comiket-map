@@ -55,10 +55,11 @@ node --test tests/storage-events.test.mjs
 
 ```bash
 python3 prototypes/c109-map/generate_c109_svg.py /path/to/C109Map_all_B4.pdf
+python3 prototypes/c109-map/generate_c109_overview.py
 python3 prototypes/c109-map/verify_c109_svg.py
 ```
 
-生成した `prototypes/c109-map/svg/*.svg` を `app/maps/map_*.svg` にコピーします。
+生成した `prototypes/c109-map/svg/{east123,east7,west12,south12}.svg` を `app/maps/map_<エリア>.svg` に、`overview.svg` を `app/maps/map_overview.svg` にコピーします。
 
 ## ファイル構成
 
