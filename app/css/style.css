@@ -732,6 +732,9 @@ html:has(#tab-map.active), body:has(#tab-map.active) { overflow: hidden; }
   user-select: none;
   -webkit-user-drag: none;
 }
+:root[data-theme="dark"] .map-container .c109-hall[data-hall^="東"] .c109-hall-title { fill: var(--area-east-ink); }
+:root[data-theme="dark"] .map-container .c109-hall[data-hall^="西"] .c109-hall-title { fill: var(--area-west-ink); }
+:root[data-theme="dark"] .map-container .c109-hall[data-hall^="南"] .c109-hall-title { fill: var(--area-south-ink); }
 
 /* 追加タブ・フォーム */
 .form-group { margin-bottom: 16px; }

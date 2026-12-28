@@ -1,20 +1,13 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 2400 1600">
+<svg xmlns="http://www.w3.org/2000/svg" width="2178" height="1298" viewBox="136 236 2178 1298">
 <defs>
 <style>
-  .bg { fill: #ffffff; }
-  .title { font-family: sans-serif; font-size: 52px; font-weight: bold; fill: #334155; }
-  .subtitle { font-family: sans-serif; font-size: 24px; fill: #475569; }
   .hall { stroke: #64748b; stroke-width: 3; }
   .hall-label { font-family: sans-serif; font-size: 30px; font-weight: bold; fill: #334155; text-anchor: middle; dominant-baseline: central; }
   .island { fill: #ffffff; stroke: #94a3b8; stroke-width: 1; }
   .island-label { font-family: sans-serif; font-size: 14px; fill: #475569; text-anchor: middle; dominant-baseline: central; }
-  .note { font-family: sans-serif; font-size: 18px; fill: #94a3b8; }
 </style>
 </defs>
-<rect class="bg" x="0" y="0" width="2400" height="1600" />
-<text class="title" x="30" y="70">C109 サークルマップ (東京ビッグサイト)</text>
-<text class="subtitle" x="30" y="110">開催日: 2026-12-29〜31</text>
 <rect class="hall" fill="#e8f5e9" x="1350" y="250" width="950" height="480" rx="8" />
 <text class="hall-label" x="1825.0" y="290">東1-3</text>
 <rect class="island" x="1370.0" y="310.0" width="19.4" height="400.0" rx="2" />
@@ -257,5 +250,4 @@
 <text class="island-label" x="1491.7" y="1445.0">i</text>
 <rect class="island" x="1523.8" y="1390.0" width="56.2" height="110.0" rx="2" />
 <text class="island-label" x="1551.9" y="1445.0">j</text>
-<text class="note" x="30" y="1560">東4-6ホールは改修工事のため使用不可。東1-3・東7・西1-2・南1-2にサークル配置。東8はコスプレ等、西3-4・南3-4は企業ブース。</text>
 </svg>

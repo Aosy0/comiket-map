@@ -25,6 +25,7 @@ const MapViewer = {
 	// サークル色付け（SVG内のrectを直接塗りつぶす）
 	circleColors: {}, // { '東7-A-1': '#fde047' } の色マップ
 	circleStorageKey: Storage.KEYS.CIRCLE_COLORS,
+	mapSelectionStorageKey: 'map_selected_area',
 	// サークルタップ色付けが有効な自作SVGマップ
 	circleEnabledMaps: ['east123', 'east7', 'west12', 'south12'],
 	circlePalette: ['#fde047', '#86efac', '#93c5fd', '#fca5a5'], // 黄→緑→青→赤→解除
@@ -75,7 +76,21 @@ const MapViewer = {
 		this.loadCircleColors();
 		this.bindEvents();
 		this.initModalEvents();
-		this.loadMap('east123');
+		this.loadMap(this.savedMapKey());
+	},
+
+	/**
+	 * 前回選択したマップキーを取得（無効値や保存不可時は東1-3）
+	 */
+	savedMapKey() {
+		try {
+			const saved = localStorage.getItem(this.mapSelectionStorageKey);
+			const select = document.getElementById('mapSelect');
+			if (saved && select && Array.from(select.options).some((option) => option.value === saved)) {
+				return saved;
+			}
+		} catch (e) {}
+		return 'east123';
 	},
 
 	/**
@@ -657,6 +672,9 @@ const MapViewer = {
 	 */
 	async loadMap(mapKey, pageNum = 1) {
 		this.currentMapKey = mapKey;
+		try {
+			localStorage.setItem(this.mapSelectionStorageKey, mapKey);
+		} catch (e) {}
 		const mapSelect = document.getElementById('mapSelect');
 		if (mapSelect && mapSelect.value !== mapKey) {
 			mapSelect.value = mapKey;

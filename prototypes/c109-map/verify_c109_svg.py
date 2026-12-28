@@ -37,7 +37,9 @@ def check_page(name, prefix, exp_islands, exp_cells, exp_halls, exp_perim):
     root = ET.fromstring(text)
     assert root.tag == NS + "svg", f"{name}: bad root tag {root.tag}"
     viewbox = [float(v) for v in root.attrib["viewBox"].split()]
-    assert viewbox[:2] == [0, 0] and viewbox[2] > 1000 and viewbox[3] > 700, f"{name}: odd viewBox {viewbox}"
+    assert viewbox[:2] == [0, 0] and viewbox[2] > 400 and viewbox[3] > 200, f"{name}: odd viewBox {viewbox}"
+    assert not [c for c in root if c.tag == NS + "rect"], f"{name}: full-page background rect remains"
+    assert "c109-header" not in text and "C109 配置図 /" not in text, f"{name}: header remains"
     num_sizes = {t.attrib.get("font-size") for t in root.findall(f".//{NS}text[@class='c109-num']")}
     assert len(num_sizes) == 1 and None not in num_sizes, f"{name}: mixed cell font sizes {num_sizes}"
     islands = root.findall(f".//{NS}g[@class='c109-island']")
@@ -153,6 +155,16 @@ def check_page(name, prefix, exp_islands, exp_cells, exp_halls, exp_perim):
         hall_boxes[g.attrib["data-hall"]] = shifted(g.find(NS + "rect"))
     outer_rect = root.find(f".//{NS}g[@class='c109-map-frame']/{NS}rect")
     outer_box = shifted(outer_rect) if outer_rect is not None else None
+    vw, vh = viewbox[2], viewbox[3]
+    for box in list(hall_boxes.values()) + ([outer_box] if outer_box else []):
+        assert box[0] >= -0.05 and box[1] >= -0.05 and box[2] <= vw + 0.05 and box[3] <= vh + 0.05, (
+            f"{name}: content box {box} outside viewBox {viewbox}"
+        )
+    for t in root.findall(f".//{NS}text[@class='c109-hall-title']"):
+        tx, ty = float(t.attrib["x"]) + cx, float(t.attrib["y"]) + cy
+        tw = 20 * len(t.text or "") * 1.05
+        assert tx >= -0.05 and tx + tw <= vw + 0.05, f"{name}: hall title outside viewBox: {t.text}"
+        assert ty - 22.0 >= -0.05, f"{name}: hall title above viewBox: {t.text}"
 
     def inside(box, pts, what):
         eps = 0.05

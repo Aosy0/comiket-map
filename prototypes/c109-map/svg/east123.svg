@@ -1,16 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1031.81 728.5" width="1031.81" height="728.5" class="c109-map" role="img" aria-label="C109 東1・東2・東3 配置図">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 997.76 396.89" width="997.76" height="396.89" class="c109-map" role="img" aria-label="C109 東1・東2・東3 配置図">
 <defs><style>
 .c109-cell{fill:#ffffff;stroke:#d4d1cb;stroke-width:.32}
 .c109-num{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:600;fill:#1a1a1a;text-anchor:middle;pointer-events:none}
 .c109-island-label text{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;fill:#5d5b54;fill-opacity:.38;text-anchor:middle;pointer-events:none}
 .c109-hall-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;letter-spacing:.04em}
-.c109-header-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;fill:#1a1a1a}
-.c109-header-sub{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;fill:#6b6963}
 </style></defs>
-<rect x="0" y="0" width="1031.81" height="728.5" fill="#f6f5f4"/>
-<text class="c109-header-title" x="60" y="48" font-size="26">C109 配置図 / 東1・東2・東3</text>
-<text class="c109-header-sub" x="60" y="68" font-size="11">公式PDFの幾何情報から自動再構築（自前デザイン・配色/フォント/装飾は不使用）</text>
-<g class="c109-map-content" transform="translate(-3.92 0)">
+<g class="c109-map-content" transform="translate(-20.95 -104.61)">
 <g class="c109-map-frame">
 <rect x="34.95" y="148.61" width="969.76" height="338.89" rx="8" fill="#ffffff" stroke="#e5e3df" stroke-width=".7"/>
 </g>

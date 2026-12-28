@@ -470,8 +470,7 @@ def build_islands(drawings, pno):
     return blocks, islands
 
 
-def render_svg(page_meta, page_rect, islands):
-    W, H = page_rect.width, page_rect.height
+def render_svg(page_meta, islands):
     prefix = page_meta["prefix"]
     std_islands = [isl for isl in islands if not isl.get("perimeter")]
 
@@ -563,14 +562,20 @@ def render_svg(page_meta, page_rect, islands):
             ally0, ally1 = min(ally0, py0), max(ally1, py1)
         outer = {"x0": allx0 - 7, "x1": allx1 + 7, "y0": ally0 - 7, "y1": ally1 + 7}
     all_boxes = boxes + ([outer] if outer else [])
-    left = min(b["x0"] for b in all_boxes)
-    right = max(b["x1"] for b in all_boxes)
-    dx = (W - (right - left)) / 2 - left
-    top_box = min(b["y0"] for b in all_boxes)
-    bottom_box = max(b["y1"] for b in all_boxes)
-    # Keep room for hall titles above the cards (baseline y0-8, size 20).
-    dy = max(0.0, 100.0 - top_box)
-    assert bottom_box + dy <= H, (bottom_box, dy, H)
+    # Hall titles sit above the cards (baseline y0-8, size 20).
+    hall_titles = [
+        (box["x0"], (outer["y0"] if outer else box["y0"]) - 8, 20 * len(box["hall"]) * 1.05)
+        for box in boxes
+    ]
+    left = min([b["x0"] for b in all_boxes] + [t[0] for t in hall_titles])
+    right = max([b["x1"] for b in all_boxes] + [t[0] + t[2] for t in hall_titles])
+    top = min([b["y0"] for b in all_boxes] + [t[1] - 22.0 for t in hall_titles])
+    bottom = max(b["y1"] for b in all_boxes)
+    pad = 14.0
+    W = right - left + pad * 2
+    H = bottom - top + pad * 2
+    dx = pad - left
+    dy = pad - top
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {f(W)} {f(H)}" width="{f(W)}" height="{f(H)}" class="c109-map" role="img" aria-label="C109 {escape(page_meta["title"])} 配置図">',
         "<defs><style>",
@@ -578,12 +583,7 @@ def render_svg(page_meta, page_rect, islands):
         ".c109-num{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:600;fill:#1a1a1a;text-anchor:middle;pointer-events:none}",
         ".c109-island-label text{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;fill:#5d5b54;fill-opacity:.38;text-anchor:middle;pointer-events:none}",
         ".c109-hall-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;letter-spacing:.04em}",
-        ".c109-header-title{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:700;fill:#1a1a1a}",
-        ".c109-header-sub{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;fill:#6b6963}",
         "</style></defs>",
-        f'<rect x="0" y="0" width="{f(W)}" height="{f(H)}" fill="#f6f5f4"/>',
-        f'<text class="c109-header-title" x="60" y="48" font-size="26">C109 配置図 / {escape(page_meta["title"])}</text>',
-        '<text class="c109-header-sub" x="60" y="68" font-size="11">公式PDFの幾何情報から自動再構築（自前デザイン・配色/フォント/装飾は不使用）</text>',
     ]
     if abs(dx) > 0.05 or abs(dy) > 0.05:
         parts.append(f'<g class="c109-map-content" transform="translate({f(dx)} {f(dy)})">')
@@ -719,7 +719,7 @@ def main():
                     ids.append(f'{meta["prefix"]}-{isl["label"]}-{n}')
         assert len(ids) == len(set(ids)), f'duplicate circle ids on {meta["name"]}'
         r0 = time.perf_counter()
-        svg = render_svg(meta, pg.rect, islands)
+        svg = render_svg(meta, islands)
         render_s = time.perf_counter() - r0
         out_path = OUT / f'{meta["name"]}.svg'
         w0 = time.perf_counter()
