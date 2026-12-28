@@ -53,12 +53,16 @@ const MapViewer = {
 	mapUrl(mapKey) {
 		const base = this.maps[mapKey];
 		if (!base) return base;
-		const isDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-		return isDev ? `${base}?v=${Date.now()}` : `${base}?v=__BUILD_ID__`;
+		return `${base}?v=__BUILD_ID__`;
 	},
 
 	// 現在表示中のマップキー
 	currentMapKey: 'east123',
+	lastLoadedMapKey: null,
+	mapLoadFailed: false,
+	loadRequestId: 0,
+	svgTextCache: new Map(),
+	svgTextRequests: new Map(),
 
 	// ページ関連プロパティ
 	currentPage: 1,
@@ -83,7 +87,49 @@ const MapViewer = {
 		this.bindEvents();
 		this.initMapMenu();
 		this.initModalEvents();
-		this.loadMap(this.savedMapKey());
+		this.loadMap(this.savedMapKey()).finally(() => this.prefetchDefaultMaps());
+	},
+
+	/**
+	 * デフォルトマップのSVGを先読みしてメモリに保持する
+	 */
+	prefetchDefaultMaps() {
+		const run = () => {
+			for (const mapKey of Object.keys(this.maps)) {
+				this.fetchSvgText(mapKey, this.mapUrl(mapKey)).catch(() => {});
+			}
+		};
+		if ('requestIdleCallback' in window) {
+			window.requestIdleCallback(run, { timeout: 1000 });
+		} else {
+			setTimeout(run, 200);
+		}
+	},
+
+	/**
+	 * SVGテキストを取得してキャッシュする（通信中は同じPromiseを共有）
+	 */
+	fetchSvgText(mapKey, src) {
+		if (this.svgTextCache.has(mapKey)) {
+			return Promise.resolve(this.svgTextCache.get(mapKey));
+		}
+		const pending = this.svgTextRequests.get(mapKey);
+		if (pending) return pending;
+
+		const request = fetch(src)
+			.then((res) => {
+				if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+				return res.text();
+			})
+			.then((text) => {
+				this.svgTextCache.set(mapKey, text);
+				return text;
+			})
+			.finally(() => {
+				this.svgTextRequests.delete(mapKey);
+			});
+		this.svgTextRequests.set(mapKey, request);
+		return request;
 	},
 
 	/**
@@ -142,8 +188,9 @@ const MapViewer = {
 		// エリア選択チップ
 		for (const chip of this.areaChips()) {
 			chip.addEventListener('click', () => {
-				if (chip.dataset.mapKey && chip.dataset.mapKey !== this.currentMapKey) {
-					this.loadMap(chip.dataset.mapKey);
+				const mapKey = chip.dataset.mapKey;
+				if (mapKey && (mapKey !== this.currentMapKey || this.mapLoadFailed)) {
+					this.loadMap(mapKey);
 				}
 			});
 		}
@@ -873,7 +920,12 @@ const MapViewer = {
 	 * マップ読み込み
 	 */
 	async loadMap(mapKey, pageNum = 1) {
+		const requestId = ++this.loadRequestId;
+		const isLatest = () => requestId === this.loadRequestId;
+		const previousKey = this.lastLoadedMapKey;
+
 		this.currentMapKey = mapKey;
+		this.mapLoadFailed = false;
 		try {
 			localStorage.setItem(this.mapSelectionStorageKey, mapKey);
 		} catch (e) {}
@@ -890,15 +942,19 @@ const MapViewer = {
 		try {
 			if (Storage.MapData) {
 				const pageCount = await Storage.MapData.getPageCount(mapKey);
+				if (!isLatest()) return;
 				this.totalPages = pageCount;
 
 				// ページ分割された画像がある場合
 				if (pageCount > 0) {
 					// 指定ページの画像を取得
 					const blob = await Storage.MapData.getImageWithPage(mapKey, pageNum);
+					if (!isLatest()) return;
 					if (blob) {
 						const url = URL.createObjectURL(blob);
-						this.setImage(url);
+						await this.setImage(url);
+						if (!isLatest()) return;
+						this.lastLoadedMapKey = mapKey;
 						this.updatePageSelector();
 						hasCustomMap = true;
 						this.updateDeleteButton(hasCustomMap);
@@ -907,9 +963,12 @@ const MapViewer = {
 				} else {
 					// 単一画像の場合（旧形式との互換性）
 					const blob = await Storage.MapData.getImage(mapKey);
+					if (!isLatest()) return;
 					if (blob) {
 						const url = URL.createObjectURL(blob);
-						this.setImage(url);
+						await this.setImage(url);
+						if (!isLatest()) return;
+						this.lastLoadedMapKey = mapKey;
 						this.updatePageSelector();
 						hasCustomMap = true;
 						this.updateDeleteButton(hasCustomMap);
@@ -919,6 +978,7 @@ const MapViewer = {
 			}
 		} catch (e) {
 			console.error('Failed to load custom map:', e);
+			if (!isLatest()) return;
 		}
 
 		// 2. なければデフォルトSVG
@@ -926,11 +986,30 @@ const MapViewer = {
 		this.updateDeleteButton(hasCustomMap);
 		const defaultSrc = this.mapUrl(mapKey);
 		if (defaultSrc) {
-			await this.setImage(defaultSrc);
+			try {
+				await this.setImage(defaultSrc, { mapKey, isStale: () => !isLatest() });
+			} catch (e) {
+				if (!isLatest()) return;
+				console.error('[MapViewer] map load failed:', e);
+				this.mapLoadFailed = true;
+				if (previousKey) {
+					this.currentMapKey = previousKey;
+					try {
+						localStorage.setItem(this.mapSelectionStorageKey, previousKey);
+					} catch (err) {}
+					this.updateAreaChips();
+				}
+				this.showToast(`${this.areaName(mapKey)}の読み込みに失敗しました`);
+				return;
+			}
+			if (!isLatest()) return;
+			this.lastLoadedMapKey = mapKey;
+			this.mapLoadFailed = false;
 
 			// 自作SVGマップのみサークルタップ色付けを有効化（東1-3・東7・西1-2）
 			if (this.circleEnabledMaps.includes(mapKey)) {
 				await this.setupCircleOverlay();
+				if (!isLatest()) return;
 			}
 
 			// 初回表示時の案内
@@ -1170,52 +1249,61 @@ const MapViewer = {
 		nextBtn.disabled = this.currentPage >= this.totalPages;
 	},
 
-	async setImage(src) {
+	async setImage(src, options = {}) {
 		this.stopInertia();
 		if (!this.image) return;
 		// SVGマップはインライン表示してズーム時の解像度を維持する
 		if (/\.svg(\?|$)/.test(src)) {
-			await this.loadInlineSvg(src);
+			await this.loadInlineSvg(src, options);
 			return;
 		}
-		this.image.onload = () => this.fitToContainer();
-		this.image.src = src;
+		// インラインSVGからラスタ画像へ戻す場合も要素を差し替えて確実に表示する
+		const img = document.createElement('img');
+		img.className = 'map-image';
+		img.alt = 'サークルマップ';
+		img.draggable = false;
+		img.onload = () => this.fitToContainer();
+		img.src = src;
+		const old = this.image;
+		this.image = img;
+		old.replaceWith(img);
 	},
 
 	/**
 	 * SVGをfetchしてインライン要素として表示（ラスタライズせずベクターのまま）
 	 */
-	async loadInlineSvg(src) {
-		try {
-			const res = await fetch(src);
-			if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
-			const text = await res.text();
-			const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-			const svgEl = doc.documentElement;
-			// 既存の img を置き換え
-			const old = this.image;
-			this.image = svgEl;
-			this.image.classList.add('map-image');
-			this.image.style.position = 'absolute';
-			this.image.style.left = '50%';
-			this.image.style.top = '50%';
-			this.image.style.transformOrigin = '0 0';
-			// naturalWidth/naturalHeight 互換プロパティを設定
-			const vb = (svgEl.getAttribute('viewBox') || '').split(/\s+/).map(Number);
-			this.image.naturalWidth = vb[2] || 199.58;
-			this.image.naturalHeight = vb[3] || 198.03;
-			// width/height 属性を viewBox に合わせて設定（CSSのmax-width影響で二重拡大されるのを防ぐ）
-			this.image.setAttribute('width', this.image.naturalWidth);
-			this.image.setAttribute('height', this.image.naturalHeight);
-			// width/height を直接変更して拡大するため、max-width制限を無効化
-			this.image.style.maxWidth = 'none';
-			old.replaceWith(this.image);
-			this.fitToContainer();
-		} catch (e) {
-			console.error('[MapViewer] inline SVG load failed:', e);
-			this.image.src = src;
-			this.image.onload = () => this.fitToContainer();
+	async loadInlineSvg(src, options = {}) {
+		const text = options.mapKey
+			? await this.fetchSvgText(options.mapKey, src)
+			: await fetch(src).then((res) => {
+					if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+					return res.text();
+				});
+		if (options.isStale?.()) return;
+		const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+		const svgEl = doc.documentElement;
+		if (doc.querySelector('parsererror') || svgEl.nodeName.toLowerCase() !== 'svg') {
+			throw new Error('invalid svg');
 		}
+		// 既存の img を置き換え
+		const old = this.image;
+		this.image = svgEl;
+		this.image.classList.add('map-image');
+		this.image.style.position = 'absolute';
+		this.image.style.left = '50%';
+		this.image.style.top = '50%';
+		this.image.style.transformOrigin = '0 0';
+		// naturalWidth/naturalHeight 互換プロパティを設定
+		const vb = (svgEl.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+		this.image.naturalWidth = vb[2] || 199.58;
+		this.image.naturalHeight = vb[3] || 198.03;
+		// width/height 属性を viewBox に合わせて設定（CSSのmax-width影響で二重拡大されるのを防ぐ）
+		this.image.setAttribute('width', this.image.naturalWidth);
+		this.image.setAttribute('height', this.image.naturalHeight);
+		// width/height を直接変更して拡大するため、max-width制限を無効化
+		this.image.style.maxWidth = 'none';
+		old.replaceWith(this.image);
+		this.fitToContainer();
 	},
 
 	/**
@@ -1261,7 +1349,7 @@ const MapViewer = {
 	},
 
 	showToast(msg) {
-		if (window.App?.showToast) {
+		if (typeof App !== 'undefined' && App.showToast) {
 			App.showToast(msg, /失敗|できません|選択してください|ありません|読み込まれていません/.test(msg) ? 2 : 0);
 		}
 	},
