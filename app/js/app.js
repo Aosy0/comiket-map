@@ -784,6 +784,7 @@ const App = {
 			startX: e.clientX,
 			startY: e.clientY,
 			dx: 0,
+			visualX: 0,
 			locked: null,
 		};
 	},
@@ -813,8 +814,21 @@ const App = {
 		if (e.cancelable) e.preventDefault();
 		state.dx = dx;
 		const max = state.item.offsetWidth || 360;
-		const clamped = Math.max(-max, Math.min(0, dx));
-		state.card.style.transform = `translateX(${clamped}px)`;
+		state.visualX = this.swipeVisualOffset(dx, max);
+		state.card.style.transform = `translateX(${state.visualX}px)`;
+	},
+
+	/**
+	 * スワイプ距離が増えるほど抵抗を強める（iOS風のラバーバンド）
+	 */
+	swipeVisualOffset(dx, width) {
+		const threshold = Math.max(96, width * 0.3);
+		const distance = Math.min(width, Math.max(0, -dx));
+		const start = threshold * 0.65;
+		if (distance <= start) return -distance;
+		const range = threshold * 0.7;
+		const extra = distance - start;
+		return -(start + extra / (1 + extra / range));
 	},
 
 	onSwipeEnd(e) {
@@ -823,7 +837,7 @@ const App = {
 		if (state.locked === 'horizontal') {
 			const width = state.item.offsetWidth || 360;
 			const threshold = Math.max(96, width * 0.3);
-			if (state.dx <= -threshold) {
+			if (state.visualX <= -threshold) {
 				const id = state.card.dataset.id || state.item.dataset.id;
 				this.swipeState = null;
 				this.suppressClickUntil = Date.now() + 400;
