@@ -902,23 +902,6 @@ dialog.space-sheet::backdrop { background: var(--overlay-backdrop); }
 .sheet-label { color: var(--text); font-size: 12px; font-weight: 700; line-height: 1.4; }
 .sheet-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .sheet-mini { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; line-height: 1.4; white-space: nowrap; }
-.hall-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 8px; background: var(--pill-bg); }
-.hall-tab {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.1;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.hall-tab.active { background: var(--accent-fill); color: var(--on-accent); }
 .hall-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .hall-chip {
   min-height: 44px;
@@ -1192,6 +1175,8 @@ dialog.space-sheet::backdrop { background: var(--overlay-backdrop); }
   user-select: none;
   -webkit-user-drag: none;
 }
+.map-container svg text { pointer-events: none; }
+.map-container svg rect[data-circle] { pointer-events: all; cursor: pointer; }
 :root[data-theme="dark"] .map-container .c109-hall[data-hall^="東"] .c109-hall-title { fill: var(--area-east-ink); }
 :root[data-theme="dark"] .map-container .c109-hall[data-hall^="西"] .c109-hall-title { fill: var(--area-west-ink); }
 :root[data-theme="dark"] .map-container .c109-hall[data-hall^="南"] .c109-hall-title { fill: var(--area-south-ink); }

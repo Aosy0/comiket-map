@@ -64,6 +64,16 @@ const MapViewer = {
 	svgTextCache: new Map(),
 	svgTextRequests: new Map(),
 
+	initialized: false,
+	objectUrl: null,
+	transformFrame: null,
+	scaleCommitTimer: null,
+	previewingScale: false,
+	committedScale: 0,
+	containerWidth: 0,
+	containerHeight: 0,
+	containerRect: null,
+
 	// ページ関連プロパティ
 	currentPage: 1,
 	totalPages: 0,
@@ -78,32 +88,18 @@ const MapViewer = {
 	 * 初期化
 	 */
 	init() {
+		if (this.initialized) return;
 		this.container = document.getElementById('mapContainer');
 		this.image = document.getElementById('mapImage');
 
 		if (!this.container || !this.image) return;
 
+		this.initialized = true;
 		this.loadCircleColors();
 		this.bindEvents();
 		this.initMapMenu();
 		this.initModalEvents();
-		this.loadMap(this.savedMapKey()).finally(() => this.prefetchDefaultMaps());
-	},
-
-	/**
-	 * デフォルトマップのSVGを先読みしてメモリに保持する
-	 */
-	prefetchDefaultMaps() {
-		const run = () => {
-			for (const mapKey of Object.keys(this.maps)) {
-				this.fetchSvgText(mapKey, this.mapUrl(mapKey)).catch(() => {});
-			}
-		};
-		if ('requestIdleCallback' in window) {
-			window.requestIdleCallback(run, { timeout: 1000 });
-		} else {
-			setTimeout(run, 200);
-		}
+		this.loadMap(this.savedMapKey());
 	},
 
 	/**
@@ -183,7 +179,10 @@ const MapViewer = {
 		this.container.addEventListener('touchstart', (e) => this.onTouchStart(e), { passive: false });
 		this.container.addEventListener('touchmove', (e) => this.onTouchMove(e), { passive: false });
 		this.container.addEventListener('touchend', (e) => this.onTouchEnd(e));
-		this.container.addEventListener('touchcancel', () => this.onDragEnd());
+		this.container.addEventListener('touchcancel', () => {
+			this.onDragEnd();
+			this.commitScale();
+		});
 
 		// エリア選択チップ
 		for (const chip of this.areaChips()) {
@@ -544,6 +543,33 @@ const MapViewer = {
 	},
 
 	/**
+	 * PDF.jsとPDFハンドラを必要なときだけ読み込む
+	 */
+	async ensurePDFHandler() {
+		if (window.PDFHandler) return true;
+		const loadScript = (src) =>
+			new Promise((resolve, reject) => {
+				const script = document.createElement('script');
+				script.src = src;
+				script.onload = resolve;
+				script.onerror = () => reject(new Error(`Failed to load ${src}`));
+				document.head.appendChild(script);
+			});
+		try {
+			if (typeof pdfjsLib === 'undefined') {
+				await loadScript('./vendor/pdf.min.js?v=__BUILD_ID__');
+			}
+			if (!window.PDFHandler) {
+				await loadScript('./js/pdf-handler.js?v=__BUILD_ID__');
+			}
+			return Boolean(window.PDFHandler);
+		} catch (e) {
+			console.error('[MapViewer] PDF script load error:', e);
+			return false;
+		}
+	},
+
+	/**
 	 * PDFファイルを処理
 	 */
 	async handlePDFFile(file) {
@@ -551,15 +577,13 @@ const MapViewer = {
 		this.selectedPDFBlob = null;
 		this.pdfPageBlobs = [];
 
-		// PDFHandlerが利用可能か確認
+		// PDF.jsは必要なときだけ読み込む
 		if (!window.PDFHandler) {
-			this.showToast('PDF機能の読み込み中です。少々お待ちください...');
-			// 少し待ってリトライ
-			await new Promise((resolve) => setTimeout(resolve, 1000));
-			if (!window.PDFHandler) {
-				this.showToast('PDF機能を利用できません');
-				return;
-			}
+			this.showToast('PDF機能を読み込み中...');
+		}
+		if (!(await this.ensurePDFHandler())) {
+			this.showToast('PDF機能を利用できません');
+			return;
 		}
 
 		try {
@@ -1252,6 +1276,13 @@ const MapViewer = {
 	async setImage(src, options = {}) {
 		this.stopInertia();
 		if (!this.image) return;
+		this.clearScaleCommit();
+		this.previewingScale = false;
+		if (this.objectUrl) {
+			URL.revokeObjectURL(this.objectUrl);
+			this.objectUrl = null;
+		}
+		if (src.startsWith('blob:')) this.objectUrl = src;
 		// SVGマップはインライン表示してズーム時の解像度を維持する
 		if (/\.svg(\?|$)/.test(src)) {
 			await this.loadInlineSvg(src, options);
@@ -1312,17 +1343,8 @@ const MapViewer = {
 	bindCircleRects() {
 		if (!this.image) return;
 		const svg = this.image;
-		// 番号テキストがクリックを横取りしないよう透過する
-		svg.querySelectorAll('text').forEach((t) => {
-			t.style.pointerEvents = 'none';
-		});
-		const rects = svg.querySelectorAll('rect[data-circle]');
-		rects.forEach((rect) => {
-			const id = rect.getAttribute('data-circle');
-			// 透明でもクリック可能にする
-			rect.style.pointerEvents = 'all';
-			rect.style.cursor = 'pointer';
-			const color = this.circleColors[id];
+		svg.querySelectorAll('rect[data-circle]').forEach((rect) => {
+			const color = this.circleColors[rect.getAttribute('data-circle')];
 			if (color) {
 				rect.style.fill = color;
 				rect.setAttribute('fill-opacity', '0.6');
@@ -1330,22 +1352,7 @@ const MapViewer = {
 				rect.style.fill = '';
 				rect.removeAttribute('fill-opacity');
 			}
-			if (!rect._circleBound) {
-				rect.addEventListener('click', (e) => this.onCircleRectClick(e, rect));
-				rect._circleBound = true;
-			}
 		});
-	},
-
-	/**
-	 * サークルrectを直接クリックしたときの処理
-	 */
-	onCircleRectClick(e, rect) {
-		const dx = Math.abs(e.clientX - this.dragStartX);
-		const dy = Math.abs(e.clientY - this.dragStartY);
-		if (dx > 10 || dy > 10) return;
-		e.stopPropagation();
-		this.cycleCircleColor(rect);
 	},
 
 	showToast(msg) {
@@ -1361,17 +1368,14 @@ const MapViewer = {
 		this.stopInertia();
 		if (!this.container || !this.image) return;
 
-		const containerWidth = this.container.clientWidth;
-		const containerHeight = this.container.clientHeight;
+		this.cancelScheduledTransform();
+		this.measureContainer();
+		const containerWidth = this.containerWidth;
+		const containerHeight = this.containerHeight;
 		const imageWidth = this.image.naturalWidth;
 		const imageHeight = this.image.naturalHeight;
 
-		// マップタブが非アクティブでコンテナサイズが0の場合は、表示後に再試行
-		if (containerWidth === 0 || containerHeight === 0) {
-			requestAnimationFrame(() => this.fitToContainer());
-			return;
-		}
-
+		if (containerWidth === 0 || containerHeight === 0) return;
 		if (imageWidth === 0 || imageHeight === 0) return;
 
 		// コンテナに収まる最大スケールを計算
@@ -1391,6 +1395,9 @@ const MapViewer = {
 		this.translateX = -(imageWidth * this.scale) / 2;
 		this.translateY = -(imageHeight * this.scale) / 2;
 
+		this.clearScaleCommit();
+		this.previewingScale = false;
+		this.committedScale = 0;
 		this.updateTransform();
 	},
 
@@ -1405,12 +1412,70 @@ const MapViewer = {
 	 * トランスフォーム更新
 	 */
 	updateTransform() {
-		if (this.image) {
-			// scale()での拡大はラスタライズされてぼやけるため、width/heightを直接変更して拡大する
+		this.cancelScheduledTransform();
+		this.applyTransform();
+	},
+
+	applyTransform() {
+		if (!this.image) return;
+		if (this.previewingScale && this.committedScale > 0) {
+			// 操作中は CSS transform の拡縮で合成し、巨大SVGのレイアウト再計算を避ける
+			const factor = this.scale / this.committedScale;
+			this.image.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0) scale(${factor})`;
+			return;
+		}
+		if (this.committedScale !== this.scale) {
+			// 操作終了後に実寸へ確定してくっきり描画する
 			this.image.style.width = `${this.image.naturalWidth * this.scale}px`;
 			this.image.style.height = `${this.image.naturalHeight * this.scale}px`;
-			this.image.style.transform = `translate(${this.translateX}px, ${this.translateY}px)`;
+			this.committedScale = this.scale;
 		}
+		this.image.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0)`;
+	},
+
+	requestTransform() {
+		if (this.transformFrame) return;
+		this.transformFrame = requestAnimationFrame(() => {
+			this.transformFrame = null;
+			this.applyTransform();
+		});
+	},
+
+	cancelScheduledTransform() {
+		if (this.transformFrame) {
+			cancelAnimationFrame(this.transformFrame);
+			this.transformFrame = null;
+		}
+	},
+
+	clearScaleCommit() {
+		if (this.scaleCommitTimer) {
+			clearTimeout(this.scaleCommitTimer);
+			this.scaleCommitTimer = null;
+		}
+	},
+
+	measureContainer() {
+		const rect = this.container.getBoundingClientRect();
+		this.containerRect = rect;
+		this.containerWidth = rect.width;
+		this.containerHeight = rect.height;
+	},
+
+	previewScale() {
+		this.previewingScale = true;
+		this.clearScaleCommit();
+		this.scaleCommitTimer = setTimeout(() => {
+			this.scaleCommitTimer = null;
+			this.commitScale();
+		}, 160);
+	},
+
+	commitScale() {
+		this.clearScaleCommit();
+		if (!this.previewingScale) return;
+		this.previewingScale = false;
+		this.updateTransform();
 	},
 
 	/**
@@ -1434,7 +1499,7 @@ const MapViewer = {
 		this.translateX = e.clientX - this.startX;
 		this.translateY = e.clientY - this.startY;
 		this.constrainPosition();
-		this.updateTransform();
+		this.requestTransform();
 	},
 
 	/**
@@ -1450,6 +1515,7 @@ const MapViewer = {
 	onTouchEnd(e) {
 		const wasDragging = this.isDragging;
 		this.onDragEnd();
+		if (this.previewingScale) this.commitScale();
 
 		// ピンチ操作の終了では慣性を開始しない
 		if (!wasDragging || e.changedTouches.length !== 1) return;
@@ -1585,7 +1651,7 @@ const MapViewer = {
 			this.translateX = x - this.startX;
 			this.translateY = y - this.startY;
 			this.constrainPosition();
-			this.updateTransform();
+			this.requestTransform();
 		} else if (e.touches.length === 2) {
 			// ピンチズーム + 移動
 			const distance = this.getTouchDistance(e.touches);
@@ -1604,6 +1670,8 @@ const MapViewer = {
 
 			// ズームを適用
 			this.zoom(delta, centerX, centerY);
+			this.constrainPosition();
+			this.requestTransform();
 
 			// 次回計算用に更新
 			this.lastTouchDistance = distance;
@@ -1626,7 +1694,8 @@ const MapViewer = {
 	 */
 	zoom(delta, centerX, centerY) {
 		this.stopInertia();
-		const rect = this.container.getBoundingClientRect();
+		if (!this.containerRect) this.measureContainer();
+		const rect = this.containerRect;
 
 		// コンテナ中央からの相対座標（CSSでleft:50%, top:50%を使用しているため）
 		const containerCenterX = rect.width / 2;
@@ -1649,7 +1718,8 @@ const MapViewer = {
 			this.translateY = mouseY - containerCenterY - imageY * newScale;
 			this.scale = newScale;
 			this.constrainPosition();
-			this.updateTransform();
+			this.previewScale();
+			this.requestTransform();
 		}
 	},
 
@@ -1658,10 +1728,12 @@ const MapViewer = {
 	 * @returns {{clampedX: boolean, clampedY: boolean}} 各軸でクランプされたか
 	 */
 	constrainPosition() {
-		if (!this.container || !this.image) return { clampedX: false, clampedY: false };
+		if (!this.container || !this.image || !this.containerWidth || !this.containerHeight) {
+			return { clampedX: false, clampedY: false };
+		}
 
-		const containerWidth = this.container.clientWidth;
-		const containerHeight = this.container.clientHeight;
+		const containerWidth = this.containerWidth;
+		const containerHeight = this.containerHeight;
 		const imageWidth = this.image.naturalWidth * this.scale;
 		const imageHeight = this.image.naturalHeight * this.scale;
 

@@ -19,6 +19,18 @@ function closeDialog(modalOrId) {
 }
 
 const SPACE_DRUM_ROW_HEIGHT = 44;
+const SPACE_HALLS = [
+	{ area: 'east123', hall: '東1', label: '東1' },
+	{ area: 'east123', hall: '東2', label: '東2' },
+	{ area: 'east123', hall: '東3', label: '東3' },
+	{ area: 'east7', hall: '東7', label: '東7' },
+	{ area: 'west12', hall: '西1', label: '西1' },
+	{ area: 'west12', hall: '西2', label: '西2' },
+	{ area: 'south12', hall: '南1', label: '南1' },
+	{ area: 'south12', hall: '南2', label: '南2' },
+	{ area: 'east123', hall: '外周', label: '東外周', ariaLabel: '外周（東1-3）' },
+	{ area: 'south12', hall: '外周', label: '南外周', ariaLabel: '外周（南1-2）' },
+];
 
 const App = {
 	currentDay: 'all',
@@ -78,9 +90,6 @@ const App = {
 		this.registerServiceWorker();
 		this.initInstallPrompt();
 		this.checkCacheStatus();
-
-		// マップ初期化
-		MapViewer.init();
 
 		console.log('サークルマップ - 初期化完了');
 	},
@@ -254,7 +263,8 @@ const App = {
 		if (searchInput) {
 			searchInput.addEventListener('input', (e) => {
 				this.searchTerm = e.target.value;
-				this.renderCircleList();
+				clearTimeout(this.searchRenderTimer);
+				this.searchRenderTimer = setTimeout(() => this.renderCircleList(), 150);
 			});
 		}
 
@@ -354,14 +364,11 @@ const App = {
 				}
 			});
 		});
-		document.querySelectorAll('[data-space-area]').forEach((btn) => {
-			btn.addEventListener('click', () => this.selectSpaceArea(btn.dataset.spaceArea));
-		});
 		const spaceHallChips = document.getElementById('spaceHallChips');
 		if (spaceHallChips) {
 			spaceHallChips.addEventListener('click', (e) => {
-				const chip = e.target.closest('[data-hall]');
-				if (chip) this.selectSpaceHall(chip.dataset.hall);
+				const chip = e.target.closest('[data-space-hall]');
+				if (chip) this.selectSpaceHall(Number(chip.dataset.spaceHall));
 			});
 		}
 		const addDrumKeys = (colId, kind) => {
@@ -440,6 +447,9 @@ const App = {
 		// GeminiAPIの呼び出し
 		let systemInstruction = null;
 		const callGeminiAPI = async (prompt) => {
+			if (navigator.onLine === false) {
+				return 'オフラインではAIチャットを利用できません。通信できる場所で再度お試しください。';
+			}
 			if (!systemInstruction) {
 				systemInstruction = await fetch('/system_instruction.txt?v=__BUILD_ID__').then((res) => res.text());
 			}
@@ -563,6 +573,9 @@ const App = {
 
 		// マップタブに切り替えた場合、表示後にフィット調整
 		if (tabId === 'map') {
+			if (typeof MapViewer !== 'undefined' && !MapViewer.initialized) {
+				MapViewer.init();
+			}
 			// DOMの更新を待ってからフィット処理を実行
 			requestAnimationFrame(() => {
 				if (typeof MapViewer !== 'undefined' && MapViewer.fitToContainer) {
@@ -625,7 +638,7 @@ const App = {
 		this.renderCircleList();
 
 		// マップを再読み込み（カスタムマップはイベント別DB）
-		if (typeof MapViewer !== 'undefined') {
+		if (typeof MapViewer !== 'undefined' && MapViewer.initialized) {
 			MapViewer.loadMap(MapViewer.currentMapKey);
 		}
 
@@ -1313,6 +1326,15 @@ const App = {
 		return island.numbers.find((n) => n.label === '27') || island.numbers[0];
 	},
 
+	getSpaceHallIndex(areaKey, hallName) {
+		return SPACE_HALLS.findIndex((option) => option.area === areaKey && option.hall === hallName);
+	},
+
+	firstSpaceHallIndex(areaKey) {
+		const index = SPACE_HALLS.findIndex((option) => option.area === areaKey);
+		return index >= 0 ? index : 0;
+	},
+
 	/**
 	 * スペース番号選択シートを開く
 	 */
@@ -1322,10 +1344,11 @@ const App = {
 		if (!input || !sheet) return;
 		const value = input.value.trim();
 		const areaKey = this.getSpaceAreaFromValue(value);
-		this.spacePickerState = { targetId, areaKey, data: null, hall: null, island: null, number: null };
-		this.renderSpaceAreaTabs();
+		const hallIndex = value ? -1 : this.firstSpaceHallIndex(areaKey);
+		this.spacePickerState = { targetId, areaKey, hallIndex, data: null, hall: null, island: null, number: null };
+		this.renderSpaceHallChips();
 		openDialog(sheet);
-		await this.loadSpacePickerArea(areaKey, value);
+		await this.loadSpacePickerArea(areaKey, { preferredValue: value, hallIndex });
 	},
 
 	closeSpacePicker() {
@@ -1333,16 +1356,17 @@ const App = {
 		this.spacePickerState = null;
 	},
 
-	async loadSpacePickerArea(areaKey, preferredValue = null) {
+	async loadSpacePickerArea(areaKey, { preferredValue = null, hallIndex = this.firstSpaceHallIndex(areaKey) } = {}) {
 		const state = this.spacePickerState;
 		if (!state) return;
 		const token = ++this.spaceLoadToken;
 		state.areaKey = areaKey;
+		state.hallIndex = hallIndex;
 		state.data = null;
 		state.hall = null;
 		state.island = null;
 		state.number = null;
-		this.renderSpaceAreaTabs();
+		this.renderSpaceHallChips();
 		this.setSpacePickerLoading(true);
 		try {
 			const data = await this.loadSpaceArea(areaKey);
@@ -1353,11 +1377,15 @@ const App = {
 				state.hall = found.hall;
 				state.island = found.island;
 				state.number = found.number;
+				state.hallIndex = this.getSpaceHallIndex(areaKey, found.hall.name);
 			} else if (data.halls.length > 0) {
-				const hall = data.halls[0];
+				const preferred = SPACE_HALLS[state.hallIndex];
+				const hall = data.halls.find((h) => preferred && h.name === preferred.hall) || data.halls[0];
 				state.hall = hall;
 				state.island = hall.islands[0] || null;
 				state.number = this.pickSpaceNumber(state.island);
+				const index = this.getSpaceHallIndex(areaKey, hall.name);
+				if (index >= 0) state.hallIndex = index;
 			}
 			this.setSpacePickerLoading(false);
 			this.renderSpacePicker();
@@ -1372,12 +1400,10 @@ const App = {
 		const confirm = document.getElementById('spacePickerConfirm');
 		if (confirm) confirm.disabled = loading;
 		if (!loading) return;
-		const chips = document.getElementById('spaceHallChips');
 		const island = document.getElementById('spaceIslandDrum');
 		const number = document.getElementById('spaceNumberDrum');
 		const mini = document.getElementById('spacePickerMini');
 		const selected = document.getElementById('spacePickerSelected');
-		if (chips) chips.innerHTML = '';
 		if (island) island.innerHTML = '<span class="drum-empty">読み込み中…</span>';
 		if (number) number.innerHTML = '<span class="drum-empty">…</span>';
 		if (mini) mini.textContent = '';
@@ -1385,13 +1411,11 @@ const App = {
 	},
 
 	showSpacePickerError() {
-		const chips = document.getElementById('spaceHallChips');
 		const island = document.getElementById('spaceIslandDrum');
 		const number = document.getElementById('spaceNumberDrum');
 		const mini = document.getElementById('spacePickerMini');
 		const selected = document.getElementById('spacePickerSelected');
 		const confirm = document.getElementById('spacePickerConfirm');
-		if (chips) chips.innerHTML = '';
 		if (island) island.innerHTML = '<span class="drum-empty">読み込めません</span>';
 		if (number) number.innerHTML = '<span class="drum-empty">—</span>';
 		if (mini) mini.textContent = '';
@@ -1399,46 +1423,39 @@ const App = {
 		if (confirm) confirm.disabled = true;
 	},
 
-	renderSpaceAreaTabs() {
-		const activeKey = this.spacePickerState?.areaKey;
-		document.querySelectorAll('[data-space-area]').forEach((btn) => {
-			const active = btn.dataset.spaceArea === activeKey;
-			btn.classList.toggle('active', active);
-			btn.setAttribute('aria-pressed', String(active));
-		});
+	renderSpaceHallChips() {
+		const chips = document.getElementById('spaceHallChips');
+		if (!chips) return;
+		const activeIndex = this.spacePickerState?.hallIndex ?? -1;
+		chips.innerHTML = SPACE_HALLS.map((option, index) => {
+			const active = index === activeIndex;
+			const ariaLabel = option.ariaLabel ? ` aria-label="${this.escapeHtml(option.ariaLabel)}"` : '';
+			return `<button type="button" class="hall-chip${active ? ' active' : ''}" data-space-hall="${index}"${ariaLabel} aria-pressed="${active}">${this.escapeHtml(option.label)}</button>`;
+		}).join('');
 	},
 
-	async selectSpaceArea(areaKey) {
+	async selectSpaceHall(index) {
 		const state = this.spacePickerState;
-		if (!state) return;
-		if (state.areaKey === areaKey && state.data) return;
-		await this.loadSpacePickerArea(areaKey, null);
-	},
-
-	selectSpaceHall(hallName) {
-		const state = this.spacePickerState;
-		if (!state?.data) return;
-		const hall = state.data.halls.find((h) => h.name === hallName);
-		if (!hall || hall === state.hall) return;
-		state.hall = hall;
-		state.island = hall.islands[0] || null;
-		state.number = this.pickSpaceNumber(state.island);
-		this.renderSpacePicker();
+		const option = SPACE_HALLS[index];
+		if (!state || !option) return;
+		state.hallIndex = index;
+		this.renderSpaceHallChips();
+		if (state.areaKey === option.area && state.data) {
+			const hall = state.data.halls.find((h) => h.name === option.hall);
+			if (!hall || hall === state.hall) return;
+			state.hall = hall;
+			state.island = hall.islands[0] || null;
+			state.number = this.pickSpaceNumber(state.island);
+			this.renderSpacePicker();
+			return;
+		}
+		await this.loadSpacePickerArea(option.area, { hallIndex: index });
 	},
 
 	renderSpacePicker() {
 		const state = this.spacePickerState;
 		if (!state || !state.data) return;
-		this.renderSpaceAreaTabs();
-		const chips = document.getElementById('spaceHallChips');
-		if (chips) {
-			chips.innerHTML = state.data.halls
-				.map((hall) => {
-					const active = hall === state.hall;
-					return `<button type="button" class="hall-chip${active ? ' active' : ''}" data-hall="${this.escapeHtml(hall.name)}" aria-pressed="${active}">${this.escapeHtml(hall.name)}</button>`;
-				})
-				.join('');
-		}
+		this.renderSpaceHallChips();
 		this.renderIslandDrum();
 		this.renderNumberDrum();
 		this.updateSpacePickerLabels();
@@ -1511,7 +1528,8 @@ const App = {
 		if (!state?.hall || !state.island || !state.number) return;
 		const mini = document.getElementById('spacePickerMini');
 		const selected = document.getElementById('spacePickerSelected');
-		if (mini) mini.textContent = `${state.hall.name} / ${state.island.name} / ${state.number.label}`;
+		const hallLabel = SPACE_HALLS[state.hallIndex]?.ariaLabel || state.hall.name;
+		if (mini) mini.textContent = `${hallLabel} / ${state.island.name} / ${state.number.label}`;
 		if (selected) selected.textContent = state.number.circle;
 	},
 
@@ -1700,7 +1718,7 @@ const App = {
 		a.download = `circles_${Storage.getCurrentEvent()}_${new Date().toISOString().slice(0, 10)}.json`;
 		a.click();
 
-		URL.revokeObjectURL(url);
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
 		this.showToast('エクスポートしました', 0);
 	},
 
@@ -1875,9 +1893,12 @@ const App = {
 	 * HTMLエスケープ
 	 */
 	escapeHtml(text) {
-		const div = document.createElement('div');
-		div.textContent = text;
-		return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+		return String(text ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
 	},
 
 	/**
@@ -2010,7 +2031,7 @@ const App = {
 			this.updateMapManagementList();
 
 			// マップビューアをリロード
-			if (typeof MapViewer !== 'undefined') {
+			if (typeof MapViewer !== 'undefined' && MapViewer.initialized) {
 				MapViewer.loadMap(MapViewer.currentMapKey);
 			}
 		} catch (e) {
