@@ -248,6 +248,7 @@
               </button>
             </div>
           </div>
+          <div class="day-summary" id="daySummary" aria-label="日別の合計金額"></div>
           <div class="circle-list" id="circleList">
             <p class="empty-message">登録されたサークルはありません</p>
           </div>
@@ -335,12 +336,18 @@
             </div>
             <div class="form-group">
               <label for="spaceNumber">スペース番号 <span class="required-mark" aria-hidden="true">*</span></label>
-              <input
-                type="text"
-                id="spaceNumber"
-                required
-                placeholder="例: 東A-01a"
-              />
+              <div class="space-picked">
+                <input
+                  type="text"
+                  id="spaceNumber"
+                  readonly
+                  aria-required="true"
+                  aria-describedby="spaceNumberHint"
+                  placeholder="タップして選択"
+                />
+                <button type="button" class="space-change" data-space-picker="spaceNumber" aria-label="スペース番号を選択">選択</button>
+              </div>
+              <p class="space-hint" id="spaceNumberHint">ホール・島・番号のシートから選択します。</p>
             </div>
             <div class="form-group">
               <label for="circleDay">日程 <span class="required-mark" aria-hidden="true">*</span></label>
@@ -359,6 +366,14 @@
               />
             </div>
             <div class="form-group">
+              <label for="circlePriority">優先度</label>
+              <select id="circlePriority">
+                <option value="high">高</option>
+                <option value="medium" selected>中</option>
+                <option value="low">低</option>
+              </select>
+            </div>
+            <div class="form-group">
               <label for="circleMemo">メモ</label>
               <textarea
                 id="circleMemo"
@@ -366,13 +381,17 @@
                 placeholder="購入予定など"
               ></textarea>
             </div>
-            <div class="form-group">
-              <label for="circlePriority">優先度</label>
-              <select id="circlePriority">
-                <option value="high">高</option>
-                <option value="medium" selected>中</option>
-                <option value="low">低</option>
-              </select>
+            <div class="buy-group" data-buy-prefix="add">
+              <div class="buy-head">
+                <span class="buy-label">買うもの・金額</span>
+                <span class="buy-head-total" data-buy-head-total>合計 ¥0</span>
+              </div>
+              <div class="buy-rows" data-buy-rows></div>
+              <button type="button" class="buy-add" data-buy-add>＋ 買うものを追加</button>
+              <div class="buy-total">
+                <span>サークル合計</span>
+                <span class="buy-total-value" data-buy-total>¥0</span>
+              </div>
             </div>
             <button type="submit" class="submit-btn">サークルを追加</button>
           </form>
@@ -512,7 +531,7 @@
                 <div class="settings-app-head">
                   <span class="settings-app-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2.5 4.5 6 3l4 1.5L13.5 3v8.5L10 13l-4-1.5L2.5 13z"/><path d="M6 3v8.5M10 4.5V13"/></svg></span>
                   <div class="settings-app-text">
-                    <p class="settings-app-name">サークルマップ v0.12.3</p>
+                    <p class="settings-app-name">サークルマップ v0.13.0</p>
                     <p class="settings-app-sub">オフライン対応PWAアプリ</p>
                   </div>
                 </div>
@@ -558,7 +577,11 @@
           </div>
           <div class="form-group">
             <label for="editSpaceNumber">スペース番号 <span class="required-mark" aria-hidden="true">*</span></label>
-            <input type="text" id="editSpaceNumber" required />
+            <div class="space-picked">
+              <input type="text" id="editSpaceNumber" readonly aria-required="true" aria-describedby="editSpaceNumberHint" placeholder="タップして選択" />
+              <button type="button" class="space-change" data-space-picker="editSpaceNumber" aria-label="スペース番号を選択">選択</button>
+            </div>
+            <p class="space-hint" id="editSpaceNumberHint">ホール・島・番号のシートから選択します。</p>
           </div>
           <div class="form-group">
             <label for="editCircleDay">日程 <span class="required-mark" aria-hidden="true">*</span></label>
@@ -573,16 +596,28 @@
             <input type="text" id="editCircleGenre" />
           </div>
           <div class="form-group">
-            <label for="editCircleMemo">メモ</label>
-            <textarea id="editCircleMemo" rows="3"></textarea>
-          </div>
-          <div class="form-group">
             <label for="editCirclePriority">優先度</label>
             <select id="editCirclePriority">
               <option value="high">高</option>
               <option value="medium">中</option>
               <option value="low">低</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="editCircleMemo">メモ</label>
+            <textarea id="editCircleMemo" rows="3"></textarea>
+          </div>
+          <div class="buy-group" data-buy-prefix="edit">
+            <div class="buy-head">
+              <span class="buy-label">買うもの・金額</span>
+              <span class="buy-head-total" data-buy-head-total>合計 ¥0</span>
+            </div>
+            <div class="buy-rows" data-buy-rows></div>
+            <button type="button" class="buy-add" data-buy-add>＋ 買うものを追加</button>
+            <div class="buy-total">
+              <span>サークル合計</span>
+              <span class="buy-total-value" data-buy-total>¥0</span>
+            </div>
           </div>
           <div class="modal-buttons">
             <button type="submit" class="submit-btn">保存</button>
@@ -694,6 +729,47 @@
         <button type="button" id="saveMapImageBtn" class="btn-primary" disabled>
           適用する
         </button>
+      </div>
+    </dialog>
+
+    <!-- スペース番号選択シート -->
+    <dialog id="spacePicker" class="space-sheet" aria-labelledby="spacePickerTitle" closedby="any">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="spacePickerTitle">スペース番号を選択</h2>
+        <button type="button" class="sheet-close" id="spacePickerClose" aria-label="閉じる">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <div class="sheet-field">
+        <span class="sheet-label" id="spaceAreaLabel">ホール</span>
+        <div class="hall-tabs" role="group" aria-labelledby="spaceAreaLabel">
+          <button type="button" class="hall-tab" data-space-area="east123" aria-pressed="false">東1-3</button>
+          <button type="button" class="hall-tab" data-space-area="east7" aria-pressed="false">東7</button>
+          <button type="button" class="hall-tab" data-space-area="west12" aria-pressed="false">西1-2</button>
+          <button type="button" class="hall-tab" data-space-area="south12" aria-pressed="false">南1-2</button>
+        </div>
+        <div class="hall-chips" id="spaceHallChips" role="group" aria-label="ホール"></div>
+      </div>
+      <div class="sheet-field">
+        <div class="sheet-label-row">
+          <span class="sheet-label">島と番号</span>
+          <span class="sheet-mini" id="spacePickerMini"></span>
+        </div>
+        <div class="drum-head" aria-hidden="true"><span>島</span><span>番号</span></div>
+        <div class="drum">
+          <div class="drum-band" aria-hidden="true"></div>
+          <div class="drum-col" id="spaceIslandDrum" role="listbox" aria-label="島"></div>
+          <div class="drum-col" id="spaceNumberDrum" role="listbox" aria-label="番号"></div>
+        </div>
+      </div>
+      <div class="sheet-selected">
+        <span class="sheet-selected-label">選択中</span>
+        <span class="sheet-selected-value" id="spacePickerSelected">未選択</span>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="sheet-btn" id="spacePickerCancel">キャンセル</button>
+        <button type="button" class="sheet-btn primary" id="spacePickerConfirm">決定</button>
       </div>
     </dialog>
 
