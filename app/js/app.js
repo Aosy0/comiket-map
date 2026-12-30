@@ -1,5 +1,5 @@
 /**
- * サークルマップ - メインアプリケーション
+ * cmap - メインアプリケーション
  */
 
 /** ネイティブの dialog を開く（古いブラウザは open 属性で代替） */
@@ -58,7 +58,7 @@ const App = {
 	 * 初期化
 	 */
 	init() {
-		console.log('サークルマップ - 初期化開始');
+		console.log('cmap - 初期化開始');
 
 		// スクロール位置の自動復元を無効化（リストタブは内部スクロールのため、復元でカードが隠れるのを防ぐ）
 		if ('scrollRestoration' in history) {
@@ -91,7 +91,7 @@ const App = {
 		this.initInstallPrompt();
 		this.checkCacheStatus();
 
-		console.log('サークルマップ - 初期化完了');
+		console.log('cmap - 初期化完了');
 	},
 
 	/**

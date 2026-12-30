@@ -1291,7 +1291,7 @@ const MapViewer = {
 		// インラインSVGからラスタ画像へ戻す場合も要素を差し替えて確実に表示する
 		const img = document.createElement('img');
 		img.className = 'map-image';
-		img.alt = 'サークルマップ';
+		img.alt = 'cmapのマップ';
 		img.draggable = false;
 		img.onload = () => this.fitToContainer();
 		img.src = src;
