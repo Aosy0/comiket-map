@@ -18,6 +18,20 @@ function closeDialog(modalOrId) {
 	else dialog.removeAttribute('open');
 }
 
+const SPACE_DRUM_ROW_HEIGHT = 44;
+const SPACE_HALLS = [
+	{ area: 'east123', hall: '東1', label: '東1' },
+	{ area: 'east123', hall: '東2', label: '東2' },
+	{ area: 'east123', hall: '東3', label: '東3' },
+	{ area: 'east7', hall: '東7', label: '東7' },
+	{ area: 'west12', hall: '西1', label: '西1' },
+	{ area: 'west12', hall: '西2', label: '西2' },
+	{ area: 'south12', hall: '南1', label: '南1' },
+	{ area: 'south12', hall: '南2', label: '南2' },
+	{ area: 'east123', hall: '外周', label: '東外周', ariaLabel: '外周（東1-3）' },
+	{ area: 'south12', hall: '外周', label: '南外周', ariaLabel: '外周（南1-2）' },
+];
+
 const App = {
 	currentDay: 'all',
 	searchTerm: '',
@@ -30,6 +44,15 @@ const App = {
 	dragCard: null,
 	dragPlaceholder: null,
 	dragOffsetY: 0,
+
+	// スワイプ削除用
+	swipeState: null,
+	suppressClickUntil: 0,
+
+	// スペース番号ピッカー用
+	spacePickerState: null,
+	spaceLoadToken: 0,
+	spaceDataCache: {},
 
 	/**
 	 * 初期化
@@ -61,14 +84,12 @@ const App = {
 		this.initTheme();
 
 		this.bindEvents();
+		this.initPurchaseForms();
 		this.renderCircleList();
 		this.updateOnlineStatus();
 		this.registerServiceWorker();
 		this.initInstallPrompt();
 		this.checkCacheStatus();
-
-		// マップ初期化
-		MapViewer.init();
 
 		console.log('サークルマップ - 初期化完了');
 	},
@@ -242,7 +263,8 @@ const App = {
 		if (searchInput) {
 			searchInput.addEventListener('input', (e) => {
 				this.searchTerm = e.target.value;
-				this.renderCircleList();
+				clearTimeout(this.searchRenderTimer);
+				this.searchRenderTimer = setTimeout(() => this.renderCircleList(), 150);
 			});
 		}
 
@@ -320,6 +342,63 @@ const App = {
 			});
 		}
 
+		// スペース番号選択シート
+		const spacePicker = document.getElementById('spacePicker');
+		if (spacePicker) {
+			spacePicker.addEventListener('close', () => {
+				this.spacePickerState = null;
+			});
+			spacePicker.addEventListener('click', (e) => {
+				if (e.target === spacePicker) this.closeSpacePicker();
+			});
+		}
+		document.querySelectorAll('[data-space-picker]').forEach((btn) => {
+			btn.addEventListener('click', () => this.openSpacePicker(btn.dataset.spacePicker));
+		});
+		document.querySelectorAll('#spaceNumber, #editSpaceNumber').forEach((input) => {
+			input.addEventListener('click', () => this.openSpacePicker(input.id));
+			input.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					this.openSpacePicker(input.id);
+				}
+			});
+		});
+		const spaceHallChips = document.getElementById('spaceHallChips');
+		if (spaceHallChips) {
+			spaceHallChips.addEventListener('click', (e) => {
+				const chip = e.target.closest('[data-space-hall]');
+				if (chip) this.selectSpaceHall(Number(chip.dataset.spaceHall));
+			});
+		}
+		const addDrumKeys = (colId, kind) => {
+			const drum = document.getElementById(colId);
+			if (!drum) return;
+			drum.addEventListener('click', (e) => {
+				const row = e.target.closest('.drum-row');
+				if (row) this.selectDrumRow(kind, Number(row.dataset.index));
+			});
+			drum.addEventListener('scroll', () => this.onDrumScroll(kind), { passive: true });
+			drum.addEventListener('keydown', (e) => {
+				if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+				const row = e.target.closest('.drum-row');
+				if (!row) return;
+				e.preventDefault();
+				const nextIndex = Number(row.dataset.index) + (e.key === 'ArrowDown' ? 1 : -1);
+				this.selectDrumRow(kind, nextIndex);
+				const nextRow = drum.querySelector(`.drum-row[data-index="${nextIndex}"]`);
+				if (nextRow) nextRow.focus();
+			});
+		};
+		addDrumKeys('spaceIslandDrum', 'island');
+		addDrumKeys('spaceNumberDrum', 'number');
+		const spacePickerClose = document.getElementById('spacePickerClose');
+		if (spacePickerClose) spacePickerClose.addEventListener('click', () => this.closeSpacePicker());
+		const spacePickerCancel = document.getElementById('spacePickerCancel');
+		if (spacePickerCancel) spacePickerCancel.addEventListener('click', () => this.closeSpacePicker());
+		const spacePickerConfirm = document.getElementById('spacePickerConfirm');
+		if (spacePickerConfirm) spacePickerConfirm.addEventListener('click', () => this.confirmSpacePicker());
+
 		// AIチャットを開く
 		const openAIChatBtn = document.getElementById('open-aichat');
 		if (openAIChatBtn) {
@@ -368,6 +447,9 @@ const App = {
 		// GeminiAPIの呼び出し
 		let systemInstruction = null;
 		const callGeminiAPI = async (prompt) => {
+			if (navigator.onLine === false) {
+				return 'オフラインではAIチャットを利用できません。通信できる場所で再度お試しください。';
+			}
 			if (!systemInstruction) {
 				systemInstruction = await fetch('/system_instruction.txt?v=__BUILD_ID__').then((res) => res.text());
 			}
@@ -491,6 +573,9 @@ const App = {
 
 		// マップタブに切り替えた場合、表示後にフィット調整
 		if (tabId === 'map') {
+			if (typeof MapViewer !== 'undefined' && !MapViewer.initialized) {
+				MapViewer.init();
+			}
 			// DOMの更新を待ってからフィット処理を実行
 			requestAnimationFrame(() => {
 				if (typeof MapViewer !== 'undefined' && MapViewer.fitToContainer) {
@@ -553,7 +638,7 @@ const App = {
 		this.renderCircleList();
 
 		// マップを再読み込み（カスタムマップはイベント別DB）
-		if (typeof MapViewer !== 'undefined') {
+		if (typeof MapViewer !== 'undefined' && MapViewer.initialized) {
 			MapViewer.loadMap(MapViewer.currentMapKey);
 		}
 
@@ -584,6 +669,7 @@ const App = {
 		// コンパクトモードのクラスを切り替え
 		container.classList.toggle('compact', this.compactMode);
 		this.updateCompactToggleButton();
+		this.renderDaySummary();
 
 		const circles = Storage.filterCircles({
 			day: this.currentDay,
@@ -601,15 +687,17 @@ const App = {
 
 		// コンパクトモードに応じてカード生成関数を選択
 		const createCard = this.compactMode ? this.createCompactCircleCard.bind(this) : this.createCircleCard.bind(this);
-		container.innerHTML = circles.map((circle) => createCard(circle)).join('');
+		container.innerHTML = circles.map((circle) => this.createSwipeItem(circle, createCard(circle))).join('');
 
 		// ドラッグ並び替えを有効化（コンテナに1回だけバインド）
 		this.bindDragReorder(container);
+		this.bindSwipeDelete(container);
 
 		// カードのイベントバインド
 		container.querySelectorAll('.circle-card').forEach((card) => {
 			card.addEventListener('click', (e) => {
 				if (this.isDraggingReorder) return;
+				if (Date.now() < this.suppressClickUntil) return;
 				if (!e.target.closest('.check-btn') && !e.target.closest('.drag-handle')) {
 					this.openEditModal(card.dataset.id);
 				}
@@ -622,6 +710,185 @@ const App = {
 				e.stopPropagation();
 				this.toggleCheck(btn.dataset.id);
 			});
+		});
+	},
+
+	/**
+	 * 日別の合計金額を描画
+	 */
+	renderDaySummary() {
+		const summaryEl = document.getElementById('daySummary');
+		if (!summaryEl) return;
+		const summary = Storage.getDayPurchaseSummary();
+		if (summary.itemCount === 0) {
+			summaryEl.hidden = true;
+			summaryEl.innerHTML = '';
+			return;
+		}
+		summaryEl.hidden = false;
+		const days = ['1', '2', '3'];
+		summaryEl.innerHTML = `
+			<div class="day-summary-head">
+				<h2 class="day-summary-title">日別の合計金額</h2>
+				<span class="day-summary-sub">買うもの ${summary.itemCount}件</span>
+			</div>
+			<div class="day-totals">
+				${days.map((day) => {
+					const active = this.currentDay === day ? ' active' : '';
+					return `<div class="day-total${active}"><span class="day-label">${day}日目</span><span class="day-yen">${this.formatYen(summary.totals[day])}</span></div>`;
+				}).join('')}
+			</div>
+		`;
+	},
+
+	/**
+	 * スワイプ削除用のラッパー
+	 */
+	createSwipeItem(circle, cardHtml) {
+		const id = this.escapeHtml(circle.id);
+		return `
+			<div class="swipe-item" data-id="${id}">
+				<div class="swipe-stage">
+					<div class="swipe-zone" aria-hidden="true">
+						<span class="swipe-zone-inner">
+							<svg class="icon" aria-hidden="true"><use href="#icon-delete" /></svg>
+							<span>削除</span>
+						</span>
+					</div>
+					${cardHtml}
+				</div>
+				<div class="swipe-hint" aria-hidden="true">
+					<span class="swipe-hint-icon"><svg class="icon" aria-hidden="true"><use href="#icon-delete" /></svg></span>
+					<span class="swipe-hint-body">
+						<span class="swipe-hint-title">スワイプして削除</span>
+						<span class="swipe-hint-sub">左へさらにスライドして指を離す</span>
+					</span>
+				</div>
+			</div>
+		`;
+	},
+
+	/**
+	 * 左スワイプ削除のイベントをバインド（1回だけ）
+	 */
+	bindSwipeDelete(container) {
+		if (!container || container.dataset.swipeBound === '1') return;
+		container.dataset.swipeBound = '1';
+		container.addEventListener('pointerdown', (e) => this.onSwipeStart(e));
+		container.addEventListener('pointermove', (e) => this.onSwipeMove(e), { passive: false });
+		const end = (e) => this.onSwipeEnd(e);
+		container.addEventListener('pointerup', end);
+		container.addEventListener('pointercancel', end);
+	},
+
+	onSwipeStart(e) {
+		if (this.isDraggingReorder || this.swipeState) return;
+		if (e.pointerType === 'mouse') return;
+		if (e.isPrimary === false) return;
+		if (e.target.closest('button, a, input, select, textarea, .drag-handle')) return;
+		const item = e.target.closest('.swipe-item');
+		if (!item) return;
+		const card = item.querySelector('.circle-card');
+		if (!card) return;
+		this.swipeState = {
+			item,
+			card,
+			pointerId: e.pointerId,
+			startX: e.clientX,
+			startY: e.clientY,
+			dx: 0,
+			visualX: 0,
+			locked: null,
+		};
+	},
+
+	onSwipeMove(e) {
+		const state = this.swipeState;
+		if (!state || state.pointerId !== e.pointerId) return;
+		const dx = e.clientX - state.startX;
+		const dy = e.clientY - state.startY;
+		if (!state.locked) {
+			if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+				this.swipeState = null;
+				return;
+			}
+			if (dx < -10 && Math.abs(dx) > Math.abs(dy)) {
+				state.locked = 'horizontal';
+				state.item.classList.add('swiping');
+				state.card.style.transition = 'none';
+				try {
+					state.item.setPointerCapture(e.pointerId);
+				} catch (_) {}
+			} else {
+				return;
+			}
+		}
+		if (state.locked !== 'horizontal') return;
+		if (e.cancelable) e.preventDefault();
+		state.dx = dx;
+		const max = state.item.offsetWidth || 360;
+		state.visualX = this.swipeVisualOffset(dx, max);
+		state.card.style.transform = `translateX(${state.visualX}px)`;
+	},
+
+	/**
+	 * スワイプ距離が増えるほど抵抗を強める（iOS風のラバーバンド）
+	 */
+	swipeVisualOffset(dx, width) {
+		const threshold = Math.max(96, width * 0.3);
+		const distance = Math.min(width, Math.max(0, -dx));
+		const start = threshold * 0.65;
+		if (distance <= start) return -distance;
+		const range = threshold * 0.7;
+		const extra = distance - start;
+		return -(start + extra / (1 + extra / range));
+	},
+
+	onSwipeEnd(e) {
+		const state = this.swipeState;
+		if (!state || state.pointerId !== e.pointerId) return;
+		if (state.locked === 'horizontal') {
+			const width = state.item.offsetWidth || 360;
+			const threshold = Math.max(96, width * 0.3);
+			if (state.visualX <= -threshold) {
+				const id = state.card.dataset.id || state.item.dataset.id;
+				this.swipeState = null;
+				this.suppressClickUntil = Date.now() + 400;
+				try {
+					state.item.releasePointerCapture(e.pointerId);
+				} catch (_) {}
+				this.deleteCircleWithUndo(id);
+				return;
+			}
+			state.card.style.transition = '';
+			state.card.style.transform = '';
+			state.item.classList.remove('swiping');
+			if (e.pointerType !== 'mouse' && e.type === 'pointerup') {
+				this.suppressClickUntil = Date.now() + 250;
+			}
+		}
+		this.swipeState = null;
+	},
+
+	/**
+	 * 即削除して元に戻すトーストを表示
+	 */
+	deleteCircleWithUndo(id) {
+		const circles = Storage.getCircles();
+		const index = circles.findIndex((c) => c.id === id);
+		if (index === -1) return;
+		const deleted = circles[index];
+		const remaining = Storage.deleteCircle(id);
+		if (remaining.some((c) => c.id === id)) return;
+		this.renderCircleList();
+		this.showToast(`${deleted.name}を削除しました`, 0, {
+			actionLabel: '元に戻す',
+			duration: 5000,
+			onAction: () => {
+				Storage.restoreCircle(deleted, index);
+				this.renderCircleList();
+				this.showToast('元に戻しました', 0);
+			},
 		});
 	},
 
@@ -682,6 +949,23 @@ const App = {
 		const memo = circle.memo
 			? `<div class="circle-memo"><span class="circle-memo-label">メモ</span><p class="circle-memo-text">${this.escapeHtml(circle.memo)}</p></div>`
 			: "";
+		const purchases = Storage.normalizePurchases(circle.purchases);
+		const purchase = purchases.length
+			? `
+				<div class="circle-purchase">
+					<div class="circle-purchase-head">
+						<span class="circle-purchase-title">買うもの・合計</span>
+						<span class="circle-purchase-total">${this.formatYen(Storage.getPurchaseTotal(circle))}</span>
+					</div>
+					${purchases.map((item) => `
+						<div class="circle-purchase-row">
+							<span class="circle-purchase-name">${this.escapeHtml(item.name || '（品名なし）')}</span>
+							<span class="circle-purchase-price">${this.formatYen(item.price)}</span>
+						</div>
+					`).join('')}
+				</div>
+			`
+			: "";
 
 		return `
             <div class="circle-card${checked ? " checked" : ""}" data-id="${this.escapeHtml(circle.id)}" data-area="${area}" data-priority="${priority}">
@@ -698,9 +982,10 @@ const App = {
                     ${genreRow}
                     <div class="circle-prop"><dt>優先度</dt><dd>${this.renderPriorityIndicator(priority)}</dd></div>
                 </dl>
-                ${memo}
-            </div>
-        `;
+               ${memo}
+               ${purchase}
+           </div>
+       `;
 	},
 
 	/**
@@ -733,13 +1018,14 @@ const App = {
 		container.addEventListener('pointerdown', (e) => {
 			const handle = e.target.closest('.drag-handle');
 			if (!handle) return;
-			const card = handle.closest('.circle-card');
-			if (!card) return;
+			const item = handle.closest('.swipe-item');
+			if (!item) return;
+			if (this.swipeState) return;
 
 			// 右クリック等は無視
 			if (e.button != null && e.button !== 0) return;
 
-			this.startDragReorder(e, container, card, handle);
+			this.startDragReorder(e, container, item, handle);
 		});
 
 		container.addEventListener(
@@ -762,14 +1048,14 @@ const App = {
 		container.addEventListener('pointercancel', end);
 	},
 
-	startDragReorder(e, container, card, handle) {
+	startDragReorder(e, container, item, handle) {
 		e.preventDefault();
 
 		this.isDraggingReorder = true;
 		this.dragPointerId = e.pointerId;
-		this.dragCard = card;
+		this.dragCard = item;
 
-		const rect = card.getBoundingClientRect();
+		const rect = item.getBoundingClientRect();
 		this.dragOffsetY = e.clientY - rect.top;
 
 		// プレースホルダーを挿入（カード分のスペースを確保）
@@ -778,16 +1064,18 @@ const App = {
 		placeholder.style.height = `${rect.height}px`;
 		this.dragPlaceholder = placeholder;
 
-		card.parentNode.insertBefore(placeholder, card);
+		container.insertBefore(placeholder, item);
 
 		// カードを浮かせる
-		card.classList.add('dragging');
-		card.style.position = 'fixed';
-		card.style.left = `${rect.left}px`;
-		card.style.top = `${rect.top}px`;
-		card.style.width = `${rect.width}px`;
-		card.style.zIndex = '1000';
-		card.style.pointerEvents = 'none';
+		const innerCard = item.querySelector('.circle-card');
+		if (innerCard) innerCard.classList.add('dragging');
+		item.classList.add('is-dragging');
+		item.style.position = 'fixed';
+		item.style.left = `${rect.left}px`;
+		item.style.top = `${rect.top}px`;
+		item.style.width = `${rect.width}px`;
+		item.style.zIndex = '1000';
+		item.style.pointerEvents = 'none';
 
 		// ポインタキャプチャ（取りこぼし防止）
 		if (handle.setPointerCapture) {
@@ -806,17 +1094,18 @@ const App = {
 
 		const el = document.elementFromPoint(e.clientX, e.clientY);
 		const overCard = el?.closest?.('.circle-card');
-		if (!overCard) return;
-		if (overCard === this.dragCard) return;
-		if (overCard.classList.contains('dragging')) return;
+		const overItem = overCard?.closest?.('.swipe-item');
+		if (!overItem) return;
+		if (overItem === this.dragCard) return;
+		if (overItem.classList.contains('is-dragging')) return;
 
-		const overRect = overCard.getBoundingClientRect();
+		const overRect = overItem.getBoundingClientRect();
 		const before = e.clientY < overRect.top + overRect.height / 2;
 
 		if (before) {
-			container.insertBefore(this.dragPlaceholder, overCard);
+			container.insertBefore(this.dragPlaceholder, overItem);
 		} else {
-			container.insertBefore(this.dragPlaceholder, overCard.nextSibling);
+			container.insertBefore(this.dragPlaceholder, overItem.nextSibling);
 		}
 	},
 
@@ -828,7 +1117,9 @@ const App = {
 		}
 
 		// DOMに戻す
-		this.dragCard.classList.remove('dragging');
+		const innerCard = this.dragCard.querySelector('.circle-card.dragging');
+		if (innerCard) innerCard.classList.remove('dragging');
+		this.dragCard.classList.remove('is-dragging');
 		this.dragCard.style.position = '';
 		this.dragCard.style.left = '';
 		this.dragCard.style.top = '';
@@ -874,6 +1165,432 @@ const App = {
 	},
 
 	/**
+	 * 買うもの・金額の入力欄を初期化
+	 */
+	initPurchaseForms() {
+		document.querySelectorAll('.buy-group').forEach((group) => {
+			if (group.dataset.buyBound === '1') return;
+			group.dataset.buyBound = '1';
+			const rows = group.querySelector('[data-buy-rows]');
+			const addBtn = group.querySelector('[data-buy-add]');
+			if (addBtn) {
+				addBtn.addEventListener('click', () => this.addBuyRow(group, {}, true));
+			}
+			if (rows) {
+				rows.addEventListener('input', () => this.updateBuyGroupTotals(group));
+				rows.addEventListener('click', (e) => {
+					const remove = e.target.closest('.buy-remove');
+					if (!remove) return;
+					const row = remove.closest('.buy-edit-row');
+					if (!row) return;
+					if (rows.querySelectorAll('.buy-edit-row').length > 1) {
+						row.remove();
+					} else {
+						row.querySelectorAll('input').forEach((input) => {
+							input.value = '';
+						});
+					}
+					this.updateBuyGroupTotals(group);
+				});
+			}
+		});
+		this.setBuyRows('add', []);
+	},
+
+	createBuyRow(item = {}) {
+		const name = this.escapeHtml(item.name || '');
+		const price = item.price ? String(item.price) : '';
+		return `
+			<div class="buy-edit-row">
+				<input type="text" class="buy-name" placeholder="品名" aria-label="品名" value="${name}" autocomplete="off" />
+				<input type="number" class="buy-price" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="金額" value="${price}" />
+				<button type="button" class="buy-remove" aria-label="この行を削除">×</button>
+			</div>`;
+	},
+
+	addBuyRow(group, item = {}, focus = false) {
+		const rows = group?.querySelector('[data-buy-rows]');
+		if (!rows) return;
+		rows.insertAdjacentHTML('beforeend', this.createBuyRow(item));
+		if (focus) {
+			const nameInput = rows.lastElementChild?.querySelector('.buy-name');
+			if (nameInput) nameInput.focus();
+		}
+		this.updateBuyGroupTotals(group);
+	},
+
+	setBuyRows(prefix, purchases) {
+		const group = document.querySelector(`.buy-group[data-buy-prefix="${prefix}"]`);
+		if (!group) return;
+		const rows = group.querySelector('[data-buy-rows]');
+		if (!rows) return;
+		const list = Storage.normalizePurchases(purchases);
+		rows.innerHTML = list.length > 0 ? list.map((item) => this.createBuyRow(item)).join('') : this.createBuyRow();
+		this.updateBuyGroupTotals(group);
+	},
+
+	collectBuyRows(prefix) {
+		const group = document.querySelector(`.buy-group[data-buy-prefix="${prefix}"]`);
+		if (!group) return [];
+		return Array.from(group.querySelectorAll('.buy-edit-row'))
+			.map((row) => ({
+				name: row.querySelector('.buy-name')?.value.trim() || '',
+				price: Math.max(0, Math.floor(Number(row.querySelector('.buy-price')?.value) || 0)),
+			}))
+			.filter((item) => item.name || item.price > 0);
+	},
+
+	updateBuyGroupTotals(group) {
+		if (!group) return;
+		const total = Array.from(group.querySelectorAll('.buy-edit-row')).reduce((sum, row) => {
+			return sum + Math.max(0, Math.floor(Number(row.querySelector('.buy-price')?.value) || 0));
+		}, 0);
+		const totalEl = group.querySelector('[data-buy-total]');
+		const headEl = group.querySelector('[data-buy-head-total]');
+		if (totalEl) totalEl.textContent = this.formatYen(total);
+		if (headEl) headEl.textContent = `合計 ${this.formatYen(total)}`;
+	},
+
+	/**
+	 * スペース表記からマップのエリアキーを判定
+	 */
+	getSpaceAreaFromValue(value) {
+		const v = String(value || '').trim();
+		if (v.startsWith('東7')) return 'east7';
+		if (v.startsWith('西1-2') || /^西[12]-/.test(v)) return 'west12';
+		if (v.startsWith('南1-2') || /^南[12]-/.test(v)) return 'south12';
+		if (v.startsWith('東') || v.startsWith('外周')) return 'east123';
+		return 'east123';
+	},
+
+	/**
+	 * マップSVGからホール・島・番号の候補を取得
+	 */
+	async loadSpaceArea(areaKey) {
+		if (this.spaceDataCache[areaKey]) return this.spaceDataCache[areaKey];
+		if (typeof MapViewer === 'undefined' || typeof MapViewer.fetchSvgText !== 'function') {
+			throw new Error('MapViewer is not ready');
+		}
+		const src = MapViewer.mapUrl(areaKey);
+		if (!src) throw new Error('Unknown map area');
+		const svgText = await MapViewer.fetchSvgText(areaKey, src);
+		const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+		const halls = [];
+		const hallIndex = new Map();
+		doc.querySelectorAll('[data-circle]').forEach((cell) => {
+			const hallName = cell.getAttribute('data-hall') || '';
+			const islandName = cell.getAttribute('data-island') || '';
+			const circle = cell.getAttribute('data-circle') || '';
+			if (!hallName || !islandName || !circle) return;
+			let hall = hallIndex.get(hallName);
+			if (!hall) {
+				hall = { name: hallName, islands: [], islandIndex: new Map() };
+				hallIndex.set(hallName, hall);
+				halls.push(hall);
+			}
+			let island = hall.islandIndex.get(islandName);
+			if (!island) {
+				island = { name: islandName, numbers: [], numberSet: new Set() };
+				hall.islandIndex.set(islandName, island);
+				hall.islands.push(island);
+			}
+			if (island.numberSet.has(circle)) return;
+			island.numberSet.add(circle);
+			const label = circle.split('-').pop();
+			const num = Number(label);
+			island.numbers.push({ circle, label, num: Number.isFinite(num) ? num : Number.MAX_SAFE_INTEGER });
+		});
+		for (const hall of halls) {
+			for (const island of hall.islands) {
+				island.numbers.sort((a, b) => a.num - b.num || a.label.localeCompare(b.label, 'ja'));
+			}
+		}
+		const data = { halls };
+		this.spaceDataCache[areaKey] = data;
+		return data;
+	},
+
+	findSpaceInArea(data, value) {
+		for (const hall of data.halls) {
+			for (const island of hall.islands) {
+				for (const number of island.numbers) {
+					if (number.circle === value) return { hall, island, number };
+				}
+			}
+		}
+		return null;
+	},
+
+	pickSpaceNumber(island) {
+		if (!island || island.numbers.length === 0) return null;
+		return island.numbers.find((n) => n.label === '27') || island.numbers[0];
+	},
+
+	getSpaceHallIndex(areaKey, hallName) {
+		return SPACE_HALLS.findIndex((option) => option.area === areaKey && option.hall === hallName);
+	},
+
+	firstSpaceHallIndex(areaKey) {
+		const index = SPACE_HALLS.findIndex((option) => option.area === areaKey);
+		return index >= 0 ? index : 0;
+	},
+
+	/**
+	 * スペース番号選択シートを開く
+	 */
+	async openSpacePicker(targetId) {
+		const input = document.getElementById(targetId);
+		const sheet = document.getElementById('spacePicker');
+		if (!input || !sheet) return;
+		const value = input.value.trim();
+		const areaKey = this.getSpaceAreaFromValue(value);
+		const hallIndex = value ? -1 : this.firstSpaceHallIndex(areaKey);
+		this.spacePickerState = { targetId, areaKey, hallIndex, data: null, hall: null, island: null, number: null };
+		this.renderSpaceHallChips();
+		openDialog(sheet);
+		await this.loadSpacePickerArea(areaKey, { preferredValue: value, hallIndex });
+	},
+
+	closeSpacePicker() {
+		closeDialog('spacePicker');
+		this.spacePickerState = null;
+	},
+
+	async loadSpacePickerArea(areaKey, { preferredValue = null, hallIndex = this.firstSpaceHallIndex(areaKey) } = {}) {
+		const state = this.spacePickerState;
+		if (!state) return;
+		const token = ++this.spaceLoadToken;
+		state.areaKey = areaKey;
+		state.hallIndex = hallIndex;
+		state.data = null;
+		state.hall = null;
+		state.island = null;
+		state.number = null;
+		this.renderSpaceHallChips();
+		this.setSpacePickerLoading(true);
+		try {
+			const data = await this.loadSpaceArea(areaKey);
+			if (this.spacePickerState !== state || this.spaceLoadToken !== token) return;
+			state.data = data;
+			const found = preferredValue ? this.findSpaceInArea(data, preferredValue) : null;
+			if (found) {
+				state.hall = found.hall;
+				state.island = found.island;
+				state.number = found.number;
+				state.hallIndex = this.getSpaceHallIndex(areaKey, found.hall.name);
+			} else if (data.halls.length > 0) {
+				const preferred = SPACE_HALLS[state.hallIndex];
+				const hall = data.halls.find((h) => preferred && h.name === preferred.hall) || data.halls[0];
+				state.hall = hall;
+				state.island = hall.islands[0] || null;
+				state.number = this.pickSpaceNumber(state.island);
+				const index = this.getSpaceHallIndex(areaKey, hall.name);
+				if (index >= 0) state.hallIndex = index;
+			}
+			this.setSpacePickerLoading(false);
+			this.renderSpacePicker();
+		} catch (error) {
+			if (this.spacePickerState !== state || this.spaceLoadToken !== token) return;
+			console.error('Failed to load space picker map:', error);
+			this.showSpacePickerError();
+		}
+	},
+
+	setSpacePickerLoading(loading) {
+		const confirm = document.getElementById('spacePickerConfirm');
+		if (confirm) confirm.disabled = loading;
+		if (!loading) return;
+		const island = document.getElementById('spaceIslandDrum');
+		const number = document.getElementById('spaceNumberDrum');
+		const mini = document.getElementById('spacePickerMini');
+		const selected = document.getElementById('spacePickerSelected');
+		if (island) island.innerHTML = '<span class="drum-empty">読み込み中…</span>';
+		if (number) number.innerHTML = '<span class="drum-empty">…</span>';
+		if (mini) mini.textContent = '';
+		if (selected) selected.textContent = '読み込み中…';
+	},
+
+	showSpacePickerError() {
+		const island = document.getElementById('spaceIslandDrum');
+		const number = document.getElementById('spaceNumberDrum');
+		const mini = document.getElementById('spacePickerMini');
+		const selected = document.getElementById('spacePickerSelected');
+		const confirm = document.getElementById('spacePickerConfirm');
+		if (island) island.innerHTML = '<span class="drum-empty">読み込めません</span>';
+		if (number) number.innerHTML = '<span class="drum-empty">—</span>';
+		if (mini) mini.textContent = '';
+		if (selected) selected.textContent = 'マップを読み込めませんでした';
+		if (confirm) confirm.disabled = true;
+	},
+
+	renderSpaceHallChips() {
+		const chips = document.getElementById('spaceHallChips');
+		if (!chips) return;
+		const activeIndex = this.spacePickerState?.hallIndex ?? -1;
+		chips.innerHTML = SPACE_HALLS.map((option, index) => {
+			const active = index === activeIndex;
+			const ariaLabel = option.ariaLabel ? ` aria-label="${this.escapeHtml(option.ariaLabel)}"` : '';
+			return `<button type="button" class="hall-chip${active ? ' active' : ''}" data-space-hall="${index}"${ariaLabel} aria-pressed="${active}">${this.escapeHtml(option.label)}</button>`;
+		}).join('');
+	},
+
+	async selectSpaceHall(index) {
+		const state = this.spacePickerState;
+		const option = SPACE_HALLS[index];
+		if (!state || !option) return;
+		state.hallIndex = index;
+		this.renderSpaceHallChips();
+		if (state.areaKey === option.area && state.data) {
+			const hall = state.data.halls.find((h) => h.name === option.hall);
+			if (!hall || hall === state.hall) return;
+			state.hall = hall;
+			state.island = hall.islands[0] || null;
+			state.number = this.pickSpaceNumber(state.island);
+			this.renderSpacePicker();
+			return;
+		}
+		await this.loadSpacePickerArea(option.area, { hallIndex: index });
+	},
+
+	renderSpacePicker() {
+		const state = this.spacePickerState;
+		if (!state || !state.data) return;
+		this.renderSpaceHallChips();
+		this.renderIslandDrum();
+		this.renderNumberDrum();
+		this.updateSpacePickerLabels();
+		const confirm = document.getElementById('spacePickerConfirm');
+		if (confirm) confirm.disabled = !state.number;
+		if (!state.number) {
+			const mini = document.getElementById('spacePickerMini');
+			const selected = document.getElementById('spacePickerSelected');
+			if (mini) mini.textContent = '';
+			if (selected) selected.textContent = state.data.halls.length ? '未選択' : 'ホールが見つかりません';
+		}
+	},
+
+	renderIslandDrum() {
+		const state = this.spacePickerState;
+		if (!state?.hall) {
+			const col = document.getElementById('spaceIslandDrum');
+			if (col) col.innerHTML = '<span class="drum-empty">—</span>';
+			return;
+		}
+		const islands = state.hall.islands;
+		const selectedIndex = Math.max(0, islands.indexOf(state.island));
+		this.renderDrumColumn('spaceIslandDrum', islands, selectedIndex, 'island');
+	},
+
+	renderNumberDrum() {
+		const state = this.spacePickerState;
+		if (!state?.island) {
+			const col = document.getElementById('spaceNumberDrum');
+			if (col) col.innerHTML = '<span class="drum-empty">—</span>';
+			return;
+		}
+		const numbers = state.island.numbers;
+		const selectedIndex = Math.max(0, numbers.indexOf(state.number));
+		this.renderDrumColumn('spaceNumberDrum', numbers, selectedIndex, 'number');
+	},
+
+	renderDrumColumn(colId, items, selectedIndex, kind) {
+		const col = document.getElementById(colId);
+		if (!col) return;
+		if (items.length === 0) {
+			col.innerHTML = '<span class="drum-empty">—</span>';
+			col.scrollTop = 0;
+			return;
+		}
+		col.innerHTML = items
+			.map((item, index) => {
+				const active = index === selectedIndex;
+				const text = kind === 'island' ? item.name : item.label;
+				const label = kind === 'island' ? `島 ${text}` : `番号 ${text}`;
+				return `<button type="button" class="drum-row${active ? ' on' : ''}" data-index="${index}" role="option" aria-selected="${active}" tabindex="${active ? '0' : '-1'}" aria-label="${this.escapeHtml(label)}">${this.escapeHtml(text)}</button>`;
+			})
+			.join('');
+		col.scrollTop = selectedIndex * SPACE_DRUM_ROW_HEIGHT;
+	},
+
+	updateDrumSelection(colId, index) {
+		const col = document.getElementById(colId);
+		if (!col) return;
+		col.querySelectorAll('.drum-row').forEach((row, i) => {
+			const active = i === index;
+			row.classList.toggle('on', active);
+			row.setAttribute('aria-selected', String(active));
+			row.tabIndex = active ? 0 : -1;
+		});
+	},
+
+	updateSpacePickerLabels() {
+		const state = this.spacePickerState;
+		if (!state?.hall || !state.island || !state.number) return;
+		const mini = document.getElementById('spacePickerMini');
+		const selected = document.getElementById('spacePickerSelected');
+		const hallLabel = SPACE_HALLS[state.hallIndex]?.ariaLabel || state.hall.name;
+		if (mini) mini.textContent = `${hallLabel} / ${state.island.name} / ${state.number.label}`;
+		if (selected) selected.textContent = state.number.circle;
+	},
+
+	onDrumScroll(kind) {
+		const state = this.spacePickerState;
+		if (!state || !state.data || !state.hall || !state.island) return;
+		const colId = kind === 'island' ? 'spaceIslandDrum' : 'spaceNumberDrum';
+		const col = document.getElementById(colId);
+		if (!col) return;
+		const items = kind === 'island' ? state.hall.islands : state.island.numbers;
+		if (!items.length) return;
+		const index = Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / SPACE_DRUM_ROW_HEIGHT)));
+		if (kind === 'island') {
+			const island = items[index];
+			if (island === state.island) return;
+			state.island = island;
+			state.number = this.pickSpaceNumber(island);
+			this.updateDrumSelection('spaceIslandDrum', index);
+			this.renderNumberDrum();
+			this.updateSpacePickerLabels();
+		} else {
+			const number = items[index];
+			if (number === state.number) return;
+			state.number = number;
+			this.updateDrumSelection('spaceNumberDrum', index);
+			this.updateSpacePickerLabels();
+		}
+	},
+
+	selectDrumRow(kind, index) {
+		const state = this.spacePickerState;
+		if (!state || !state.data || !state.hall) return;
+		const items = kind === 'island' ? state.hall.islands : state.island?.numbers;
+		const item = items?.[index];
+		if (!item) return;
+		const col = document.getElementById(kind === 'island' ? 'spaceIslandDrum' : 'spaceNumberDrum');
+		if (kind === 'island') {
+			if (item !== state.island) {
+				state.island = item;
+				state.number = this.pickSpaceNumber(item);
+				this.updateDrumSelection('spaceIslandDrum', index);
+				this.renderNumberDrum();
+				this.updateSpacePickerLabels();
+			}
+		} else if (item !== state.number) {
+			state.number = item;
+			this.updateDrumSelection('spaceNumberDrum', index);
+			this.updateSpacePickerLabels();
+		}
+		if (col) col.scrollTop = index * SPACE_DRUM_ROW_HEIGHT;
+	},
+
+	confirmSpacePicker() {
+		const state = this.spacePickerState;
+		if (!state || !state.number) return;
+		const input = document.getElementById(state.targetId);
+		if (input) input.value = state.number.circle;
+		this.closeSpacePicker();
+	},
+
+	/**
 	 * チェック状態切り替え
 	 */
 	toggleCheck(id) {
@@ -887,17 +1604,26 @@ const App = {
 	handleAddCircle(e) {
 		e.preventDefault();
 
+		const spaceInput = document.getElementById('spaceNumber');
+		const space = spaceInput.value.trim();
+		if (!space) {
+			this.showToast('スペース番号を選択してください', 2);
+			spaceInput.focus();
+			return;
+		}
 		const circle = {
 			name: document.getElementById('circleName').value.trim(),
-			space: document.getElementById('spaceNumber').value.trim(),
+			space,
 			day: document.getElementById('circleDay').value,
 			genre: document.getElementById('circleGenre').value.trim(),
 			memo: document.getElementById('circleMemo').value.trim(),
 			priority: document.getElementById('circlePriority').value,
+			purchases: this.collectBuyRows('add'),
 		};
 
 		Storage.addCircle(circle);
 		e.target.reset();
+		this.setBuyRows('add', []);
 		this.showToast('サークルを追加しました', 0);
 		this.switchTab('list');
 		this.renderCircleList();
@@ -924,6 +1650,7 @@ const App = {
 		document.getElementById('editCircleGenre').value = circle.genre || '';
 		document.getElementById('editCircleMemo').value = circle.memo || '';
 		document.getElementById('editCirclePriority').value = circle.priority;
+		this.setBuyRows('edit', circle.purchases || []);
 
 		openDialog('editModal');
 	},
@@ -941,14 +1668,22 @@ const App = {
 	handleEditCircle(e) {
 		e.preventDefault();
 
+		const spaceInput = document.getElementById('editSpaceNumber');
+		const space = spaceInput.value.trim();
+		if (!space) {
+			this.showToast('スペース番号を選択してください', 2);
+			spaceInput.focus();
+			return;
+		}
 		const id = document.getElementById('editCircleId').value;
 		const updates = {
 			name: document.getElementById('editCircleName').value.trim(),
-			space: document.getElementById('editSpaceNumber').value.trim(),
+			space,
 			day: document.getElementById('editCircleDay').value,
 			genre: document.getElementById('editCircleGenre').value.trim(),
 			memo: document.getElementById('editCircleMemo').value.trim(),
 			priority: document.getElementById('editCirclePriority').value,
+			purchases: this.collectBuyRows('edit'),
 		};
 
 		Storage.updateCircle(id, updates);
@@ -983,7 +1718,7 @@ const App = {
 		a.download = `circles_${Storage.getCurrentEvent()}_${new Date().toISOString().slice(0, 10)}.json`;
 		a.click();
 
-		URL.revokeObjectURL(url);
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
 		this.showToast('エクスポートしました', 0);
 	},
 
@@ -1097,7 +1832,7 @@ const App = {
 	/**
 	 * トースト表示
 	 */
-	showToast(message, index = 0) {
+	showToast(message, index = 0, options = {}) {
 		const toast = document.getElementById('toast');
 		if (!toast) return;
 		clearTimeout(this.toastTimer);
@@ -1105,6 +1840,9 @@ const App = {
 		const status = getToastStatus(index);
 		const icon = getToastIcon(index);
 		const color = getToastColor(index);
+		const actionHtml = options.actionLabel
+			? `<button type="button" class="toast-action">${this.escapeHtml(options.actionLabel)}</button>`
+			: '';
 		const toastHtml = `
 			<div id="toast-header" class="toast-header">
 				<svg class="icon icon-sm" style="color: ${color}">
@@ -1113,8 +1851,9 @@ const App = {
 				<strong class="toast-status" style="color: ${color}">${status}</strong>
 				<button type="button" class="btn-close" aria-label="通知を閉じる"></button>
 			</div>
-			<div id="toast-body" class="toast-body">
-				${this.escapeHtml(message)}
+			<div id="toast-body" class="toast-body${options.actionLabel ? ' has-action' : ''}">
+				<span class="toast-message">${this.escapeHtml(message)}</span>
+				${actionHtml}
 			</div>`;
 		toast.innerHTML = toastHtml;
 
@@ -1126,8 +1865,15 @@ const App = {
 		if (closeBtn) {
 			closeBtn.addEventListener('click', () => this.hideToast(toast));
 		}
+		const actionBtn = toast.querySelector('.toast-action');
+		if (actionBtn) {
+			actionBtn.addEventListener('click', () => {
+				this.hideToast(toast);
+				if (typeof options.onAction === 'function') options.onAction();
+			});
+		}
 
-		const delay = index === 2 ? 5000 : 3000;
+		const delay = options.duration ?? (index === 2 ? 5000 : 3000);
 		this.toastTimer = setTimeout(() => this.hideToast(toast), delay);
 	},
 
@@ -1147,9 +1893,20 @@ const App = {
 	 * HTMLエスケープ
 	 */
 	escapeHtml(text) {
-		const div = document.createElement('div');
-		div.textContent = text;
-		return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+		return String(text ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	},
+
+	/**
+	 * 金額表示
+	 */
+	formatYen(amount) {
+		const value = Math.max(0, Math.floor(Number(amount) || 0));
+		return `¥${value.toLocaleString('ja-JP')}`;
 	},
 
 	/**
@@ -1274,7 +2031,7 @@ const App = {
 			this.updateMapManagementList();
 
 			// マップビューアをリロード
-			if (typeof MapViewer !== 'undefined') {
+			if (typeof MapViewer !== 'undefined' && MapViewer.initialized) {
 				MapViewer.loadMap(MapViewer.currentMapKey);
 			}
 		} catch (e) {

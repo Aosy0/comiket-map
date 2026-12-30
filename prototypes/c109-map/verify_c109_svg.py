@@ -37,7 +37,9 @@ def check_page(name, prefix, exp_islands, exp_cells, exp_halls, exp_perim):
     root = ET.fromstring(text)
     assert root.tag == NS + "svg", f"{name}: bad root tag {root.tag}"
     viewbox = [float(v) for v in root.attrib["viewBox"].split()]
-    assert viewbox[:2] == [0, 0] and viewbox[2] > 1000 and viewbox[3] > 700, f"{name}: odd viewBox {viewbox}"
+    assert viewbox[:2] == [0, 0] and viewbox[2] > 400 and viewbox[3] > 200, f"{name}: odd viewBox {viewbox}"
+    assert not [c for c in root if c.tag == NS + "rect"], f"{name}: full-page background rect remains"
+    assert "c109-header" not in text and "C109 配置図 /" not in text, f"{name}: header remains"
     num_sizes = {t.attrib.get("font-size") for t in root.findall(f".//{NS}text[@class='c109-num']")}
     assert len(num_sizes) == 1 and None not in num_sizes, f"{name}: mixed cell font sizes {num_sizes}"
     islands = root.findall(f".//{NS}g[@class='c109-island']")
@@ -153,6 +155,16 @@ def check_page(name, prefix, exp_islands, exp_cells, exp_halls, exp_perim):
         hall_boxes[g.attrib["data-hall"]] = shifted(g.find(NS + "rect"))
     outer_rect = root.find(f".//{NS}g[@class='c109-map-frame']/{NS}rect")
     outer_box = shifted(outer_rect) if outer_rect is not None else None
+    vw, vh = viewbox[2], viewbox[3]
+    for box in list(hall_boxes.values()) + ([outer_box] if outer_box else []):
+        assert box[0] >= -0.05 and box[1] >= -0.05 and box[2] <= vw + 0.05 and box[3] <= vh + 0.05, (
+            f"{name}: content box {box} outside viewBox {viewbox}"
+        )
+    for t in root.findall(f".//{NS}text[@class='c109-hall-title']"):
+        tx, ty = float(t.attrib["x"]) + cx, float(t.attrib["y"]) + cy
+        tw = 20 * len(t.text or "") * 1.05
+        assert tx >= -0.05 and tx + tw <= vw + 0.05, f"{name}: hall title outside viewBox: {t.text}"
+        assert ty - 22.0 >= -0.05, f"{name}: hall title above viewBox: {t.text}"
 
     def inside(box, pts, what):
         eps = 0.05
@@ -201,6 +213,48 @@ def check_page(name, prefix, exp_islands, exp_cells, exp_halls, exp_perim):
     )
 
 
+def check_overview():
+    path = SVG_DIR / "overview.svg"
+    text = path.read_text(encoding="utf-8")
+    for bad in ("<image", "xlink:href", "href=\"http", "url(http", "@import", "<script"):
+        assert bad not in text, f"overview: unexpected external/script token {bad}"
+    root = ET.fromstring(text)
+    assert root.tag == NS + "svg", f"overview: bad root tag {root.tag}"
+    viewbox = [float(v) for v in root.attrib["viewBox"].split()]
+    assert viewbox[:2] == [0, 0] and viewbox[2] > 1500 and viewbox[3] > 800, f"overview: odd viewBox {viewbox}"
+    expected = {p[0]: (p[2], p[3]) for p in PAGES}
+    areas = root.findall(f".//{NS}g[@class='c109-area']")
+    assert sorted(g.attrib.get("data-area", "") for g in areas) == sorted(expected), "overview: area list"
+    total_cells = total_islands = 0
+    all_ids = []
+    halls = set()
+    for g in areas:
+        name = g.attrib["data-area"]
+        exp_islands, exp_cells = expected[name]
+        cells = g.findall(f".//{NS}rect[@class='c109-cell']")
+        islands = g.findall(f".//{NS}g[@class='c109-island']")
+        assert len(cells) == exp_cells, f"overview/{name}: cells {len(cells)} != {exp_cells}"
+        assert len(islands) == exp_islands, f"overview/{name}: islands {len(islands)} != {exp_islands}"
+        assert re.search(r"scale\([-0-9.]+\)", g.attrib.get("transform", "")), f"overview/{name}: missing scale"
+        ids = [r.attrib.get("data-circle") for r in cells]
+        assert all(ids) and len(ids) == len(set(ids)), f"overview/{name}: bad circle ids"
+        total_cells += len(cells)
+        total_islands += len(islands)
+        all_ids.extend(ids)
+        halls.update(island.attrib["data-hall"] for island in islands if island.attrib.get("data-kind") != "perimeter")
+    ids = [e.attrib["id"] for e in root.iter() if "id" in e.attrib]
+    assert len(ids) == len(set(ids)), "overview: duplicate XML ids"
+    assert total_cells == sum(p[3] for p in PAGES), f"overview: cells {total_cells}"
+    assert total_islands == sum(p[2] for p in PAGES), f"overview: islands {total_islands}"
+    assert len(all_ids) == len(set(all_ids)) == total_cells, "overview: duplicate circle ids"
+    exp_halls = set().union(*(p[4] for p in PAGES))
+    assert halls == exp_halls, f"overview: halls {halls} != {exp_halls}"
+    print(
+        f"overview: PASS areas={len(areas)} cells={total_cells} islands={total_islands} "
+        f"halls={','.join(sorted(halls))} bytes={path.stat().st_size}"
+    )
+
+
 def main():
     failed = False
     for page in PAGES:
@@ -209,6 +263,12 @@ def main():
         except Exception as e:
             failed = True
             print(f"{page[0]}: FAIL {e}")
+    if not failed:
+        try:
+            check_overview()
+        except Exception as e:
+            failed = True
+            print(f"overview: FAIL {e}")
     if failed:
         sys.exit(1)
     print("ALL PASS")

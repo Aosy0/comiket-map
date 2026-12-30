@@ -25,6 +25,7 @@ const MapViewer = {
 	// サークル色付け（SVG内のrectを直接塗りつぶす）
 	circleColors: {}, // { '東7-A-1': '#fde047' } の色マップ
 	circleStorageKey: Storage.KEYS.CIRCLE_COLORS,
+	mapSelectionStorageKey: 'map_selected_area',
 	// サークルタップ色付けが有効な自作SVGマップ
 	circleEnabledMaps: ['east123', 'east7', 'west12', 'south12'],
 	circlePalette: ['#fde047', '#86efac', '#93c5fd', '#fca5a5'], // 黄→緑→青→赤→解除
@@ -52,30 +53,114 @@ const MapViewer = {
 	mapUrl(mapKey) {
 		const base = this.maps[mapKey];
 		if (!base) return base;
-		const isDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-		return isDev ? `${base}?v=${Date.now()}` : `${base}?v=__BUILD_ID__`;
+		return `${base}?v=__BUILD_ID__`;
 	},
 
 	// 現在表示中のマップキー
 	currentMapKey: 'east123',
+	lastLoadedMapKey: null,
+	mapLoadFailed: false,
+	loadRequestId: 0,
+	svgTextCache: new Map(),
+	svgTextRequests: new Map(),
+
+	initialized: false,
+	objectUrl: null,
+	transformFrame: null,
+	scaleCommitTimer: null,
+	previewingScale: false,
+	committedScale: 0,
+	containerWidth: 0,
+	containerHeight: 0,
+	containerRect: null,
 
 	// ページ関連プロパティ
 	currentPage: 1,
 	totalPages: 0,
 
+	// マップ操作メニュー
+	mapMenuBtn: null,
+	mapMenu: null,
+	menuPanel: null,
+	menuEnterOnOpen: new WeakSet(),
+
 	/**
 	 * 初期化
 	 */
 	init() {
+		if (this.initialized) return;
 		this.container = document.getElementById('mapContainer');
 		this.image = document.getElementById('mapImage');
 
 		if (!this.container || !this.image) return;
 
+		this.initialized = true;
 		this.loadCircleColors();
 		this.bindEvents();
+		this.initMapMenu();
 		this.initModalEvents();
-		this.loadMap('east123');
+		this.loadMap(this.savedMapKey());
+	},
+
+	/**
+	 * SVGテキストを取得してキャッシュする（通信中は同じPromiseを共有）
+	 */
+	fetchSvgText(mapKey, src) {
+		if (this.svgTextCache.has(mapKey)) {
+			return Promise.resolve(this.svgTextCache.get(mapKey));
+		}
+		const pending = this.svgTextRequests.get(mapKey);
+		if (pending) return pending;
+
+		const request = fetch(src)
+			.then((res) => {
+				if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+				return res.text();
+			})
+			.then((text) => {
+				this.svgTextCache.set(mapKey, text);
+				return text;
+			})
+			.finally(() => {
+				this.svgTextRequests.delete(mapKey);
+			});
+		this.svgTextRequests.set(mapKey, request);
+		return request;
+	},
+
+	/**
+	 * 前回選択したマップキーを取得（無効値や保存不可時は東1-3）
+	 */
+	savedMapKey() {
+		try {
+			const saved = localStorage.getItem(this.mapSelectionStorageKey);
+			if (saved && this.areaChip(saved)) {
+				return saved;
+			}
+		} catch (e) {}
+		return 'east123';
+	},
+
+	/** マップ選択チップ一覧 */
+	areaChips() {
+		return Array.from(document.querySelectorAll('.map-area-chip[data-map-key]'));
+	},
+
+	/** 指定マップキーのチップ */
+	areaChip(mapKey) {
+		return this.areaChips().find((chip) => chip.dataset.mapKey === mapKey);
+	},
+
+	/** マップキーの表示名 */
+	areaName(mapKey) {
+		return this.areaChip(mapKey)?.dataset.areaLabel || mapKey;
+	},
+
+	/** 選択中エリアのチップ表示を更新 */
+	updateAreaChips() {
+		for (const chip of this.areaChips()) {
+			chip.setAttribute('aria-pressed', chip.dataset.mapKey === this.currentMapKey ? 'true' : 'false');
+		}
 	},
 
 	/**
@@ -94,18 +179,29 @@ const MapViewer = {
 		this.container.addEventListener('touchstart', (e) => this.onTouchStart(e), { passive: false });
 		this.container.addEventListener('touchmove', (e) => this.onTouchMove(e), { passive: false });
 		this.container.addEventListener('touchend', (e) => this.onTouchEnd(e));
-		this.container.addEventListener('touchcancel', () => this.onDragEnd());
+		this.container.addEventListener('touchcancel', () => {
+			this.onDragEnd();
+			this.commitScale();
+		});
 
-		// マップ選択
-		const mapSelect = document.getElementById('mapSelect');
-		if (mapSelect) {
-			mapSelect.addEventListener('change', (e) => this.loadMap(e.target.value));
+		// エリア選択チップ
+		for (const chip of this.areaChips()) {
+			chip.addEventListener('click', () => {
+				const mapKey = chip.dataset.mapKey;
+				if (mapKey && (mapKey !== this.currentMapKey || this.mapLoadFailed)) {
+					this.loadMap(mapKey);
+				}
+			});
 		}
 
-		// ページセレクター
-		const pageSelect = document.getElementById('mapPageSelect');
-		if (pageSelect) {
-			pageSelect.addEventListener('change', (e) => this.switchPage(Number.parseInt(e.target.value)));
+		// ページ送り
+		const prevPageBtn = document.getElementById('mapPrevPage');
+		if (prevPageBtn) {
+			prevPageBtn.addEventListener('click', () => this.switchPage(this.currentPage - 1));
+		}
+		const nextPageBtn = document.getElementById('mapNextPage');
+		if (nextPageBtn) {
+			nextPageBtn.addEventListener('click', () => this.switchPage(this.currentPage + 1));
 		}
 
 		// リセットボタン
@@ -132,6 +228,177 @@ const MapViewer = {
 			clearTimeout(resizeTimer);
 			resizeTimer = setTimeout(() => this.fitToContainer(), 200);
 		});
+	},
+
+	/**
+	 * マップ操作メニュー（⋯）の初期化
+	 */
+	initMapMenu() {
+		const trigger = document.getElementById('mapMenuBtn');
+		const menu = document.getElementById('mapMenu');
+		const panel = menu?.querySelector('[focusgroup~="menu"]');
+		if (!trigger || !menu || !panel) return;
+		this.mapMenuBtn = trigger;
+		this.mapMenu = menu;
+		this.menuPanel = panel;
+
+		// Invoker commands未対応ブラウザはpopovertargetで開閉する
+		if (!('commandForElement' in HTMLButtonElement.prototype)) {
+			trigger.removeAttribute('commandfor');
+			trigger.removeAttribute('command');
+			trigger.setAttribute('popovertarget', 'mapMenu');
+		}
+
+		// focusgroup未対応ブラウザは同等のキーボード操作を実装する
+		if (!('focusGroup' in HTMLElement.prototype)) {
+			panel.setAttribute('role', 'menu');
+			for (const item of panel.querySelectorAll('button:not([role])')) {
+				item.setAttribute('role', 'menuitem');
+			}
+			panel.addEventListener(
+				'keydown',
+				(event) => {
+					if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+					const items = this.enabledMenuItems();
+					const current = items.indexOf(document.activeElement);
+					if (current < 0) return;
+					const next =
+						event.key === 'Home'
+							? 0
+							: event.key === 'End'
+								? items.length - 1
+								: (current + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					items[next].focus({ preventScroll: true });
+				},
+				true,
+			);
+		}
+
+		// キーボード起点のクリックだけメニュー内へフォーカスを移す
+		trigger.addEventListener('click', (event) => {
+			if (!this.isMapMenuOpen() && event.detail === 0) {
+				this.menuEnterOnOpen.add(menu);
+			}
+		});
+
+		// ArrowDownで開閉状態にかかわらず先頭項目へ入る
+		trigger.addEventListener('keydown', (event) => {
+			if (event.key !== 'ArrowDown') return;
+			event.preventDefault();
+			if (this.isMapMenuOpen()) {
+				this.focusMenuItem(0);
+			} else {
+				trigger.click();
+			}
+		});
+
+		menu.addEventListener('toggle', (event) => {
+			const open = event.newState === 'open';
+			trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+			if (!open) return;
+			this.positionMapMenu();
+			if (this.menuEnterOnOpen.has(menu)) {
+				this.menuEnterOnOpen.delete(menu);
+				this.focusMenuItem(0);
+			} else {
+				trigger.focus({ preventScroll: true });
+			}
+		});
+
+		// 項目のホバーでフォーカスを合わせる（フォーカスリングは出さない）
+		panel.addEventListener('pointermove', (event) => {
+			if (event.pointerType !== 'mouse') return;
+			const item = event.target.closest?.('.map-menu-item');
+			if (!item || item.disabled || item.classList.contains('hidden')) return;
+			if (document.activeElement !== item) item.focus({ preventScroll: true });
+		});
+
+		// メニュー内のEscapeで閉じてトリガーへ戻す
+		panel.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			event.stopPropagation();
+			this.closeMapMenu();
+		});
+
+		// Tabはメニューを閉じて通常のフォーカス移動に任せる
+		menu.addEventListener('keydown', (event) => {
+			if (event.key !== 'Tab' || !this.isMapMenuOpen()) return;
+			this.closeMapMenu();
+		});
+
+		// コマンド実行時にメニューを閉じ、トリガーへフォーカスを戻す
+		menu.addEventListener(
+			'click',
+			(event) => {
+				const item = event.target.closest?.('.map-menu-item');
+				if (!item || item.disabled) return;
+				this.closeMapMenu();
+			},
+			true,
+		);
+
+		// フォーカスがメニュー外へ移ったら閉じる
+		document.addEventListener('focusin', (event) => {
+			if (!this.isMapMenuOpen()) return;
+			if (menu.contains(event.target) || trigger.contains(event.target)) return;
+			this.closeMapMenu({ restoreFocus: false });
+		});
+
+		window.addEventListener('resize', () => {
+			if (this.isMapMenuOpen()) this.positionMapMenu();
+		});
+	},
+
+	/** 操作可能なメニュー項目 */
+	enabledMenuItems() {
+		if (!this.menuPanel) return [];
+		return Array.from(this.menuPanel.querySelectorAll('button')).filter(
+			(item) =>
+				item.closest('[focusgroup]') === this.menuPanel &&
+				!item.disabled &&
+				item.getAttribute('aria-disabled') !== 'true' &&
+				!item.classList.contains('hidden'),
+		);
+	},
+
+	/** メニューが開いているか */
+	isMapMenuOpen() {
+		return !!this.mapMenu && this.mapMenu.matches(':popover-open');
+	},
+
+	/** メニュー項目へフォーカス */
+	focusMenuItem(index = 0) {
+		const items = this.enabledMenuItems();
+		if (items.length === 0) return;
+		items[Math.max(0, Math.min(index, items.length - 1))].focus({ preventScroll: true });
+	},
+
+	/** メニューを閉じる */
+	closeMapMenu({ restoreFocus = true } = {}) {
+		if (!this.mapMenu || !this.isMapMenuOpen()) return;
+		if (restoreFocus && this.mapMenuBtn) {
+			this.mapMenuBtn.focus({ preventScroll: true });
+		}
+		this.mapMenu.hidePopover();
+	},
+
+	/** アンカー配置非対応ブラウザ向けのメニュー位置決め */
+	positionMapMenu() {
+		if (CSS.supports('position-area: block-end')) return;
+		if (!this.mapMenuBtn || !this.mapMenu) return;
+		const triggerRect = this.mapMenuBtn.getBoundingClientRect();
+		const menuRect = this.mapMenu.getBoundingClientRect();
+		let left = triggerRect.right - menuRect.width;
+		left = Math.max(8, Math.min(left, window.innerWidth - menuRect.width - 8));
+		let top = triggerRect.bottom + 6;
+		if (top + menuRect.height > window.innerHeight - 8) {
+			top = Math.max(8, triggerRect.top - menuRect.height - 6);
+		}
+		this.mapMenu.style.left = `${left}px`;
+		this.mapMenu.style.top = `${top}px`;
 	},
 
 	/**
@@ -177,11 +444,9 @@ const MapViewer = {
 	openModal() {
 		const modal = document.getElementById('mapModal');
 		const areaNameEl = document.getElementById('currentAreaName');
-		const mapSelect = document.getElementById('mapSelect');
 
-		if (areaNameEl && mapSelect) {
-			const option = mapSelect.options[mapSelect.selectedIndex];
-			areaNameEl.textContent = option ? option.text : this.currentMapKey;
+		if (areaNameEl) {
+			areaNameEl.textContent = this.areaName(this.currentMapKey);
 		}
 
 		// 入力リセット
@@ -278,6 +543,33 @@ const MapViewer = {
 	},
 
 	/**
+	 * PDF.jsとPDFハンドラを必要なときだけ読み込む
+	 */
+	async ensurePDFHandler() {
+		if (window.PDFHandler) return true;
+		const loadScript = (src) =>
+			new Promise((resolve, reject) => {
+				const script = document.createElement('script');
+				script.src = src;
+				script.onload = resolve;
+				script.onerror = () => reject(new Error(`Failed to load ${src}`));
+				document.head.appendChild(script);
+			});
+		try {
+			if (typeof pdfjsLib === 'undefined') {
+				await loadScript('./vendor/pdf.min.js?v=__BUILD_ID__');
+			}
+			if (!window.PDFHandler) {
+				await loadScript('./js/pdf-handler.js?v=__BUILD_ID__');
+			}
+			return Boolean(window.PDFHandler);
+		} catch (e) {
+			console.error('[MapViewer] PDF script load error:', e);
+			return false;
+		}
+	},
+
+	/**
 	 * PDFファイルを処理
 	 */
 	async handlePDFFile(file) {
@@ -285,15 +577,13 @@ const MapViewer = {
 		this.selectedPDFBlob = null;
 		this.pdfPageBlobs = [];
 
-		// PDFHandlerが利用可能か確認
+		// PDF.jsは必要なときだけ読み込む
 		if (!window.PDFHandler) {
-			this.showToast('PDF機能の読み込み中です。少々お待ちください...');
-			// 少し待ってリトライ
-			await new Promise((resolve) => setTimeout(resolve, 1000));
-			if (!window.PDFHandler) {
-				this.showToast('PDF機能を利用できません');
-				return;
-			}
+			this.showToast('PDF機能を読み込み中...');
+		}
+		if (!(await this.ensurePDFHandler())) {
+			this.showToast('PDF機能を利用できません');
+			return;
 		}
 
 		try {
@@ -409,10 +699,8 @@ const MapViewer = {
 
 		// 現在のエリア名を表示
 		const currentAreaNameInPdf = document.getElementById('currentAreaNameInPdf');
-		const mapSelect = document.getElementById('mapSelect');
-		if (currentAreaNameInPdf && mapSelect) {
-			const option = mapSelect.options[mapSelect.selectedIndex];
-			currentAreaNameInPdf.textContent = option ? option.text : this.currentMapKey;
+		if (currentAreaNameInPdf) {
+			currentAreaNameInPdf.textContent = this.areaName(this.currentMapKey);
 		}
 
 		// 単一ページ用の保存ボタンは非表示
@@ -656,30 +944,41 @@ const MapViewer = {
 	 * マップ読み込み
 	 */
 	async loadMap(mapKey, pageNum = 1) {
+		const requestId = ++this.loadRequestId;
+		const isLatest = () => requestId === this.loadRequestId;
+		const previousKey = this.lastLoadedMapKey;
+
 		this.currentMapKey = mapKey;
-		const mapSelect = document.getElementById('mapSelect');
-		if (mapSelect && mapSelect.value !== mapKey) {
-			mapSelect.value = mapKey;
-		}
+		this.mapLoadFailed = false;
+		try {
+			localStorage.setItem(this.mapSelectionStorageKey, mapKey);
+		} catch (e) {}
+		this.updateAreaChips();
 
 		// ページ情報をリセット
 		this.currentPage = pageNum;
 		this.totalPages = 0;
 		let hasCustomMap = false;
+		this.updatePageSelector();
+		this.updateDeleteButton(hasCustomMap);
 
 		// 1. IndexedDBからページ数を確認
 		try {
 			if (Storage.MapData) {
 				const pageCount = await Storage.MapData.getPageCount(mapKey);
+				if (!isLatest()) return;
 				this.totalPages = pageCount;
 
 				// ページ分割された画像がある場合
 				if (pageCount > 0) {
 					// 指定ページの画像を取得
 					const blob = await Storage.MapData.getImageWithPage(mapKey, pageNum);
+					if (!isLatest()) return;
 					if (blob) {
 						const url = URL.createObjectURL(blob);
-						this.setImage(url);
+						await this.setImage(url);
+						if (!isLatest()) return;
+						this.lastLoadedMapKey = mapKey;
 						this.updatePageSelector();
 						hasCustomMap = true;
 						this.updateDeleteButton(hasCustomMap);
@@ -688,9 +987,12 @@ const MapViewer = {
 				} else {
 					// 単一画像の場合（旧形式との互換性）
 					const blob = await Storage.MapData.getImage(mapKey);
+					if (!isLatest()) return;
 					if (blob) {
 						const url = URL.createObjectURL(blob);
-						this.setImage(url);
+						await this.setImage(url);
+						if (!isLatest()) return;
+						this.lastLoadedMapKey = mapKey;
 						this.updatePageSelector();
 						hasCustomMap = true;
 						this.updateDeleteButton(hasCustomMap);
@@ -700,6 +1002,7 @@ const MapViewer = {
 			}
 		} catch (e) {
 			console.error('Failed to load custom map:', e);
+			if (!isLatest()) return;
 		}
 
 		// 2. なければデフォルトSVG
@@ -707,11 +1010,30 @@ const MapViewer = {
 		this.updateDeleteButton(hasCustomMap);
 		const defaultSrc = this.mapUrl(mapKey);
 		if (defaultSrc) {
-			await this.setImage(defaultSrc);
+			try {
+				await this.setImage(defaultSrc, { mapKey, isStale: () => !isLatest() });
+			} catch (e) {
+				if (!isLatest()) return;
+				console.error('[MapViewer] map load failed:', e);
+				this.mapLoadFailed = true;
+				if (previousKey) {
+					this.currentMapKey = previousKey;
+					try {
+						localStorage.setItem(this.mapSelectionStorageKey, previousKey);
+					} catch (err) {}
+					this.updateAreaChips();
+				}
+				this.showToast(`${this.areaName(mapKey)}の読み込みに失敗しました`);
+				return;
+			}
+			if (!isLatest()) return;
+			this.lastLoadedMapKey = mapKey;
+			this.mapLoadFailed = false;
 
 			// 自作SVGマップのみサークルタップ色付けを有効化（東1-3・東7・西1-2）
 			if (this.circleEnabledMaps.includes(mapKey)) {
 				await this.setupCircleOverlay();
+				if (!isLatest()) return;
 			}
 
 			// 初回表示時の案内
@@ -729,12 +1051,12 @@ const MapViewer = {
 	 */
 	updateDeleteButton(hasCustomMap) {
 		const deleteBtn = document.getElementById('mapDeleteBtn');
+		const separator = document.getElementById('mapDeleteSeparator');
 		if (deleteBtn) {
-			if (hasCustomMap) {
-				deleteBtn.classList.remove('hidden');
-			} else {
-				deleteBtn.classList.add('hidden');
-			}
+			deleteBtn.classList.toggle('hidden', !hasCustomMap);
+		}
+		if (separator) {
+			separator.classList.toggle('hidden', !hasCustomMap);
 		}
 	},
 
@@ -913,13 +1235,13 @@ const MapViewer = {
 		}
 
 		this.currentPage = pageNum;
+		this.updatePageSelector();
 
 		try {
 			const blob = await Storage.MapData.getImageWithPage(this.currentMapKey, pageNum);
 			if (blob) {
 				const url = URL.createObjectURL(blob);
 				this.setImage(url);
-				this.updatePageSelector();
 			}
 		} catch (e) {
 			console.error('Failed to switch page:', e);
@@ -928,81 +1250,91 @@ const MapViewer = {
 	},
 
 	/**
-	 * ページセレクターを更新
+	 * ページャーを更新
 	 */
 	updatePageSelector() {
-		const pageSelectWrapper = document.getElementById('mapPageSelectWrapper');
-		const pageSelect = document.getElementById('mapPageSelect');
+		const pager = document.getElementById('mapPager');
+		const label = document.getElementById('mapPageLabel');
+		const prevBtn = document.getElementById('mapPrevPage');
+		const nextBtn = document.getElementById('mapNextPage');
 
-		if (!pageSelectWrapper || !pageSelect) return;
+		if (!pager || !label || !prevBtn || !nextBtn) return;
 
-		// ページ分割がない場合は非表示
-		if (this.totalPages === 0) {
-			pageSelectWrapper.classList.add('hidden');
+		// 複数ページがない場合は非表示
+		if (this.totalPages <= 1) {
+			pager.classList.add('hidden');
+			label.textContent = '';
 			return;
 		}
 
-		// ページセレクターを表示してオプションを更新
-		pageSelectWrapper.classList.remove('hidden');
-		pageSelect.innerHTML = '';
-
-		for (let i = 1; i <= this.totalPages; i++) {
-			const option = document.createElement('option');
-			option.value = i;
-			option.textContent = `${i}ページ目`;
-			if (i === this.currentPage) {
-				option.selected = true;
-			}
-			pageSelect.appendChild(option);
-		}
+		pager.classList.remove('hidden');
+		label.textContent = `${this.currentPage} / ${this.totalPages}`;
+		prevBtn.disabled = this.currentPage <= 1;
+		nextBtn.disabled = this.currentPage >= this.totalPages;
 	},
 
-	async setImage(src) {
+	async setImage(src, options = {}) {
 		this.stopInertia();
 		if (!this.image) return;
+		this.clearScaleCommit();
+		this.previewingScale = false;
+		if (this.objectUrl) {
+			URL.revokeObjectURL(this.objectUrl);
+			this.objectUrl = null;
+		}
+		if (src.startsWith('blob:')) this.objectUrl = src;
 		// SVGマップはインライン表示してズーム時の解像度を維持する
 		if (/\.svg(\?|$)/.test(src)) {
-			await this.loadInlineSvg(src);
+			await this.loadInlineSvg(src, options);
 			return;
 		}
-		this.image.onload = () => this.fitToContainer();
-		this.image.src = src;
+		// インラインSVGからラスタ画像へ戻す場合も要素を差し替えて確実に表示する
+		const img = document.createElement('img');
+		img.className = 'map-image';
+		img.alt = 'サークルマップ';
+		img.draggable = false;
+		img.onload = () => this.fitToContainer();
+		img.src = src;
+		const old = this.image;
+		this.image = img;
+		old.replaceWith(img);
 	},
 
 	/**
 	 * SVGをfetchしてインライン要素として表示（ラスタライズせずベクターのまま）
 	 */
-	async loadInlineSvg(src) {
-		try {
-			const res = await fetch(src);
-			if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
-			const text = await res.text();
-			const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-			const svgEl = doc.documentElement;
-			// 既存の img を置き換え
-			const old = this.image;
-			this.image = svgEl;
-			this.image.classList.add('map-image');
-			this.image.style.position = 'absolute';
-			this.image.style.left = '50%';
-			this.image.style.top = '50%';
-			this.image.style.transformOrigin = '0 0';
-			// naturalWidth/naturalHeight 互換プロパティを設定
-			const vb = (svgEl.getAttribute('viewBox') || '').split(/\s+/).map(Number);
-			this.image.naturalWidth = vb[2] || 199.58;
-			this.image.naturalHeight = vb[3] || 198.03;
-			// width/height 属性を viewBox に合わせて設定（CSSのmax-width影響で二重拡大されるのを防ぐ）
-			this.image.setAttribute('width', this.image.naturalWidth);
-			this.image.setAttribute('height', this.image.naturalHeight);
-			// width/height を直接変更して拡大するため、max-width制限を無効化
-			this.image.style.maxWidth = 'none';
-			old.replaceWith(this.image);
-			this.fitToContainer();
-		} catch (e) {
-			console.error('[MapViewer] inline SVG load failed:', e);
-			this.image.src = src;
-			this.image.onload = () => this.fitToContainer();
+	async loadInlineSvg(src, options = {}) {
+		const text = options.mapKey
+			? await this.fetchSvgText(options.mapKey, src)
+			: await fetch(src).then((res) => {
+					if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+					return res.text();
+				});
+		if (options.isStale?.()) return;
+		const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+		const svgEl = doc.documentElement;
+		if (doc.querySelector('parsererror') || svgEl.nodeName.toLowerCase() !== 'svg') {
+			throw new Error('invalid svg');
 		}
+		// 既存の img を置き換え
+		const old = this.image;
+		this.image = svgEl;
+		this.image.classList.add('map-image');
+		this.image.style.position = 'absolute';
+		this.image.style.left = '50%';
+		this.image.style.top = '50%';
+		this.image.style.transformOrigin = '0 0';
+		// naturalWidth/naturalHeight 互換プロパティを設定
+		const vb = (svgEl.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+		this.image.naturalWidth = vb[2] || 199.58;
+		this.image.naturalHeight = vb[3] || 198.03;
+		// width/height 属性を viewBox に合わせて設定（CSSのmax-width影響で二重拡大されるのを防ぐ）
+		this.image.setAttribute('width', this.image.naturalWidth);
+		this.image.setAttribute('height', this.image.naturalHeight);
+		// width/height を直接変更して拡大するため、max-width制限を無効化
+		this.image.style.maxWidth = 'none';
+		old.replaceWith(this.image);
+		this.fitToContainer();
 	},
 
 	/**
@@ -1011,17 +1343,8 @@ const MapViewer = {
 	bindCircleRects() {
 		if (!this.image) return;
 		const svg = this.image;
-		// 番号テキストがクリックを横取りしないよう透過する
-		svg.querySelectorAll('text').forEach((t) => {
-			t.style.pointerEvents = 'none';
-		});
-		const rects = svg.querySelectorAll('rect[data-circle]');
-		rects.forEach((rect) => {
-			const id = rect.getAttribute('data-circle');
-			// 透明でもクリック可能にする
-			rect.style.pointerEvents = 'all';
-			rect.style.cursor = 'pointer';
-			const color = this.circleColors[id];
+		svg.querySelectorAll('rect[data-circle]').forEach((rect) => {
+			const color = this.circleColors[rect.getAttribute('data-circle')];
 			if (color) {
 				rect.style.fill = color;
 				rect.setAttribute('fill-opacity', '0.6');
@@ -1029,26 +1352,11 @@ const MapViewer = {
 				rect.style.fill = '';
 				rect.removeAttribute('fill-opacity');
 			}
-			if (!rect._circleBound) {
-				rect.addEventListener('click', (e) => this.onCircleRectClick(e, rect));
-				rect._circleBound = true;
-			}
 		});
 	},
 
-	/**
-	 * サークルrectを直接クリックしたときの処理
-	 */
-	onCircleRectClick(e, rect) {
-		const dx = Math.abs(e.clientX - this.dragStartX);
-		const dy = Math.abs(e.clientY - this.dragStartY);
-		if (dx > 10 || dy > 10) return;
-		e.stopPropagation();
-		this.cycleCircleColor(rect);
-	},
-
 	showToast(msg) {
-		if (window.App?.showToast) {
+		if (typeof App !== 'undefined' && App.showToast) {
 			App.showToast(msg, /失敗|できません|選択してください|ありません|読み込まれていません/.test(msg) ? 2 : 0);
 		}
 	},
@@ -1060,17 +1368,14 @@ const MapViewer = {
 		this.stopInertia();
 		if (!this.container || !this.image) return;
 
-		const containerWidth = this.container.clientWidth;
-		const containerHeight = this.container.clientHeight;
+		this.cancelScheduledTransform();
+		this.measureContainer();
+		const containerWidth = this.containerWidth;
+		const containerHeight = this.containerHeight;
 		const imageWidth = this.image.naturalWidth;
 		const imageHeight = this.image.naturalHeight;
 
-		// マップタブが非アクティブでコンテナサイズが0の場合は、表示後に再試行
-		if (containerWidth === 0 || containerHeight === 0) {
-			requestAnimationFrame(() => this.fitToContainer());
-			return;
-		}
-
+		if (containerWidth === 0 || containerHeight === 0) return;
 		if (imageWidth === 0 || imageHeight === 0) return;
 
 		// コンテナに収まる最大スケールを計算
@@ -1090,6 +1395,9 @@ const MapViewer = {
 		this.translateX = -(imageWidth * this.scale) / 2;
 		this.translateY = -(imageHeight * this.scale) / 2;
 
+		this.clearScaleCommit();
+		this.previewingScale = false;
+		this.committedScale = 0;
 		this.updateTransform();
 	},
 
@@ -1104,12 +1412,70 @@ const MapViewer = {
 	 * トランスフォーム更新
 	 */
 	updateTransform() {
-		if (this.image) {
-			// scale()での拡大はラスタライズされてぼやけるため、width/heightを直接変更して拡大する
+		this.cancelScheduledTransform();
+		this.applyTransform();
+	},
+
+	applyTransform() {
+		if (!this.image) return;
+		if (this.previewingScale && this.committedScale > 0) {
+			// 操作中は CSS transform の拡縮で合成し、巨大SVGのレイアウト再計算を避ける
+			const factor = this.scale / this.committedScale;
+			this.image.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0) scale(${factor})`;
+			return;
+		}
+		if (this.committedScale !== this.scale) {
+			// 操作終了後に実寸へ確定してくっきり描画する
 			this.image.style.width = `${this.image.naturalWidth * this.scale}px`;
 			this.image.style.height = `${this.image.naturalHeight * this.scale}px`;
-			this.image.style.transform = `translate(${this.translateX}px, ${this.translateY}px)`;
+			this.committedScale = this.scale;
 		}
+		this.image.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0)`;
+	},
+
+	requestTransform() {
+		if (this.transformFrame) return;
+		this.transformFrame = requestAnimationFrame(() => {
+			this.transformFrame = null;
+			this.applyTransform();
+		});
+	},
+
+	cancelScheduledTransform() {
+		if (this.transformFrame) {
+			cancelAnimationFrame(this.transformFrame);
+			this.transformFrame = null;
+		}
+	},
+
+	clearScaleCommit() {
+		if (this.scaleCommitTimer) {
+			clearTimeout(this.scaleCommitTimer);
+			this.scaleCommitTimer = null;
+		}
+	},
+
+	measureContainer() {
+		const rect = this.container.getBoundingClientRect();
+		this.containerRect = rect;
+		this.containerWidth = rect.width;
+		this.containerHeight = rect.height;
+	},
+
+	previewScale() {
+		this.previewingScale = true;
+		this.clearScaleCommit();
+		this.scaleCommitTimer = setTimeout(() => {
+			this.scaleCommitTimer = null;
+			this.commitScale();
+		}, 160);
+	},
+
+	commitScale() {
+		this.clearScaleCommit();
+		if (!this.previewingScale) return;
+		this.previewingScale = false;
+		this.updateTransform();
 	},
 
 	/**
@@ -1133,7 +1499,7 @@ const MapViewer = {
 		this.translateX = e.clientX - this.startX;
 		this.translateY = e.clientY - this.startY;
 		this.constrainPosition();
-		this.updateTransform();
+		this.requestTransform();
 	},
 
 	/**
@@ -1149,6 +1515,7 @@ const MapViewer = {
 	onTouchEnd(e) {
 		const wasDragging = this.isDragging;
 		this.onDragEnd();
+		if (this.previewingScale) this.commitScale();
 
 		// ピンチ操作の終了では慣性を開始しない
 		if (!wasDragging || e.changedTouches.length !== 1) return;
@@ -1284,7 +1651,7 @@ const MapViewer = {
 			this.translateX = x - this.startX;
 			this.translateY = y - this.startY;
 			this.constrainPosition();
-			this.updateTransform();
+			this.requestTransform();
 		} else if (e.touches.length === 2) {
 			// ピンチズーム + 移動
 			const distance = this.getTouchDistance(e.touches);
@@ -1303,6 +1670,8 @@ const MapViewer = {
 
 			// ズームを適用
 			this.zoom(delta, centerX, centerY);
+			this.constrainPosition();
+			this.requestTransform();
 
 			// 次回計算用に更新
 			this.lastTouchDistance = distance;
@@ -1325,7 +1694,8 @@ const MapViewer = {
 	 */
 	zoom(delta, centerX, centerY) {
 		this.stopInertia();
-		const rect = this.container.getBoundingClientRect();
+		if (!this.containerRect) this.measureContainer();
+		const rect = this.containerRect;
 
 		// コンテナ中央からの相対座標（CSSでleft:50%, top:50%を使用しているため）
 		const containerCenterX = rect.width / 2;
@@ -1348,7 +1718,8 @@ const MapViewer = {
 			this.translateY = mouseY - containerCenterY - imageY * newScale;
 			this.scale = newScale;
 			this.constrainPosition();
-			this.updateTransform();
+			this.previewScale();
+			this.requestTransform();
 		}
 	},
 
@@ -1357,10 +1728,12 @@ const MapViewer = {
 	 * @returns {{clampedX: boolean, clampedY: boolean}} 各軸でクランプされたか
 	 */
 	constrainPosition() {
-		if (!this.container || !this.image) return { clampedX: false, clampedY: false };
+		if (!this.container || !this.image || !this.containerWidth || !this.containerHeight) {
+			return { clampedX: false, clampedY: false };
+		}
 
-		const containerWidth = this.container.clientWidth;
-		const containerHeight = this.container.clientHeight;
+		const containerWidth = this.containerWidth;
+		const containerHeight = this.containerHeight;
 		const imageWidth = this.image.naturalWidth * this.scale;
 		const imageHeight = this.image.naturalHeight * this.scale;
 

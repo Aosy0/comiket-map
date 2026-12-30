@@ -380,12 +380,52 @@ const Storage = {
 	},
 
 	/**
+	 * 買うもの・金額の入力を正規化
+	 */
+	normalizePurchases(purchases) {
+		if (!Array.isArray(purchases)) return [];
+		return purchases
+			.map((item) => {
+				const name = typeof item?.name === 'string' ? item.name.trim() : '';
+				const price = Math.max(0, Math.floor(Number(item?.price) || 0));
+				return { name, price };
+			})
+			.filter((item) => item.name || item.price > 0);
+	},
+
+	/**
+	 * サークルの購入合計
+	 */
+	getPurchaseTotal(circle) {
+		return this.normalizePurchases(circle?.purchases).reduce((sum, item) => sum + item.price, 0);
+	},
+
+	/**
+	 * 日別の購入合計と買うものの件数
+	 */
+	getDayPurchaseSummary(circles = this.getCircles()) {
+		const list = Array.isArray(circles) ? circles : [];
+		const totals = { 1: 0, 2: 0, 3: 0 };
+		let itemCount = 0;
+		for (const circle of list) {
+			const purchases = this.normalizePurchases(circle?.purchases);
+			itemCount += purchases.length;
+			const day = String(circle?.day ?? '');
+			if (Object.prototype.hasOwnProperty.call(totals, day)) {
+				totals[day] += purchases.reduce((sum, item) => sum + item.price, 0);
+			}
+		}
+		return { itemCount, totals };
+	},
+
+	/**
 	 * サークルを追加
 	 */
 	addCircle(circle) {
 		const circles = this.getCircles();
 		circle.id = Date.now().toString();
 		circle.checked = false;
+		circle.purchases = this.normalizePurchases(circle.purchases);
 		circle.createdAt = new Date().toISOString();
 		circles.push(circle);
 		this.saveCircles(circles);
@@ -399,7 +439,10 @@ const Storage = {
 		const circles = this.getCircles();
 		const index = circles.findIndex((c) => c.id === id);
 		if (index !== -1) {
-			circles[index] = { ...circles[index], ...updates };
+			const normalizedUpdates = Object.prototype.hasOwnProperty.call(updates, 'purchases')
+				? { ...updates, purchases: this.normalizePurchases(updates.purchases) }
+				: updates;
+			circles[index] = { ...circles[index], ...normalizedUpdates };
 			this.saveCircles(circles);
 			return circles[index];
 		}
@@ -414,6 +457,19 @@ const Storage = {
 		const filtered = circles.filter((c) => c.id !== id);
 		this.saveCircles(filtered);
 		return filtered;
+	},
+
+	/**
+	 * 削除したサークルを元の位置へ戻す（元に戻す操作用）
+	 */
+	restoreCircle(circle, index = null) {
+		if (!circle || !circle.id) return null;
+		const circles = this.getCircles();
+		if (circles.some((c) => c.id === circle.id)) return null;
+		const at = Number.isInteger(index) ? Math.max(0, Math.min(index, circles.length)) : circles.length;
+		circles.splice(at, 0, circle);
+		this.saveCircles(circles);
+		return circle;
 	},
 
 	/**

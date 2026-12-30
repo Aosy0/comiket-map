@@ -5,6 +5,10 @@
 ## 主な機能
 
 - サークル情報（サークル名、スペース番号、日程、ジャンル、優先度、メモ）の登録・編集・削除
+- 買うものと金額のメモ、サークル別・日別の合計金額表示
+- スペース番号をホール・島・番号のドラムで選ぶピッカー
+- ホールを最初から一覧表示し、そのまま島と番号を選べるスペースピッカー
+- 左スワイプでの削除と元に戻す（タッチ・ペン操作）
 - 日程・ジャンル・優先度による絞り込み、検索、訪問チェック、並び替え
 - サークルマップの表示とピンチズーム・パン操作
 - カスタムマップ画像・PDFの読み込みとページ切り替え
@@ -20,6 +24,7 @@
 - URL: https://cmap.aosy.f5.si
 - 初回はオンラインで開き、ブラウザの「ホーム画面に追加」からPWAとしてインストールします。
 - コミケ当日はオフラインでも使えます。コミケ前日までに一度開いてキャッシュを完了してください。
+- PDFの取り込み機能は初回利用時にオンラインで読み込みます。オフラインで使う場合は事前にオンラインで一度PDFを取り込んでください。
 - マップはピンチまたはホイールで拡大縮小し、ドラッグで移動します。「リセット」で全体表示に戻ります。
 
 ### データの保存とバックアップ
@@ -55,10 +60,11 @@ node --test tests/storage-events.test.mjs
 
 ```bash
 python3 prototypes/c109-map/generate_c109_svg.py /path/to/C109Map_all_B4.pdf
+python3 prototypes/c109-map/generate_c109_overview.py
 python3 prototypes/c109-map/verify_c109_svg.py
 ```
 
-生成した `prototypes/c109-map/svg/*.svg` を `app/maps/map_*.svg` にコピーします。
+生成した `prototypes/c109-map/svg/{east123,east7,west12,south12}.svg` を `app/maps/map_<エリア>.svg` に、`overview.svg` を `app/maps/map_overview.svg` にコピーします。
 
 ## ファイル構成
 
