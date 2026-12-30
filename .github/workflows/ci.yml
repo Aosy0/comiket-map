@@ -65,7 +65,8 @@ jobs:
       - name: Recreate containers
         run: |
           cd /home/aosy/Docker/comiketmap
-          docker compose up -d --force-recreate --remove-orphans
+          # github-runner-comiketmap は同じ Compose プロジェクトに属するため --remove-orphans を使わない
+          docker compose up -d --force-recreate comiketmap
 
       - name: Show status
         run: |
