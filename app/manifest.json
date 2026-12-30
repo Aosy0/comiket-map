@@ -1,7 +1,7 @@
 {
-	"name": "サークルマップ",
-	"short_name": "CircleMap",
-	"description": "コミックマーケットのサークル巡回リストとマップをオフラインで確認できるアプリ",
+	"name": "cmap",
+	"short_name": "cmap",
+	"description": "コミックマーケットのサークル情報・買い物メモ・会場マップをオフラインで確認できるメモアプリ",
 	"lang": "ja",
 	"id": "/",
 	"start_url": "/",
